@@ -27,7 +27,7 @@ class GomokuConfig(AlphaZeroConfig):
       MCTS counts dominant so moves follow search values more closely.
 
     Network (conv_filters, residual_block_num)
-      128 filters provide enough capacity for 15×15 local and medium-range
+      64 filters provide enough capacity for 15×15 local and medium-range
       patterns while reducing inference cost.  6 residual blocks add depth for
       multi-step tactical patterns (ladders, forks, double threats) that
       span wider areas on the larger board.
