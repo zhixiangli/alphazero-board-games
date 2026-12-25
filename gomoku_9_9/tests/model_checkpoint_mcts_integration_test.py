@@ -82,22 +82,24 @@ from gomoku_9_9.game import ChessType, GomokuGame
             ChessType.BLACK,
             {1 * 9 + 7, 6 * 9 + 2},
         ),
-        # Case 5 (input): WHITE has horizontal four threat at row 4.
+        # Case 5 (input): WHITE has single-ended horizontal four at row 4,
+        # cols 5-8 (against the right edge); BLACK has scattered stones with
+        # no 4-in-a-row.
         # 9x9 board:
-        # 0 B B B B . . . . .
-        # 1 . . . . . . . . .
+        # 0 B . B . . . . . .
+        # 1 B . B . . . . . .
         # 2 . . . . . . . . .
         # 3 . . . . . . . . .
-        # 4 . . . . W W W W .
+        # 4 . . . . . W W W W
         # 5 . . . . . . . . .
         # 6 . . . . . . . . .
         # 7 . . . . . . . . .
         # 8 . . . . . . . . .
-        # Expected output: checkpoint+MCTS defensive choice {4} -> row=0,col=4.
+        # Expected output: forced defensive block {40} -> row=4,col=4.
         (
-            "W[4,4];B[0,0];W[4,5];B[0,1];W[4,6];B[0,2];W[4,7];B[0,3]",
+            "B[0,0];W[4,5];B[0,2];W[4,6];B[1,0];W[4,7];B[1,2];W[4,8]",
             ChessType.BLACK,
-            {0 * 9 + 4},
+            {4 * 9 + 4},
         ),
     ],
     ids=[
