@@ -12,7 +12,14 @@ import numpy
 import torch
 from dotdict import dotdict
 
-from alphazero.nnet import NNet, AlphaZeroNNet, _AlphaZeroModel, _ResidualBlock
+from alphazero.nnet import (
+    AlphaZeroNNet,
+    NNet,
+    _AlphaZeroModel,
+    _ResidualBlock,
+    create_weights_only_checkpoint,
+    load_checkpoint_data,
+)
 from gomoku_9_9.game import GomokuGame
 
 
@@ -196,6 +203,79 @@ class TestAlphaZeroNNet(unittest.TestCase):
         for f in glob.glob(prefix + "*.pt"):
             os.remove(f)
         os.rmdir(tmpdir)
+
+    def test_save_and_load_weights_only_checkpoint(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            prefix = os.path.join(tmpdir, "nested", "weights_ckpt")
+            saved_path = self.nnet.save_checkpoint(prefix, weights_only=True)
+            self.assertTrue(os.path.isfile(saved_path))
+
+            payload = load_checkpoint_data(saved_path)
+            self.assertEqual(set(payload.keys()), {"model"})
+
+            # Loading into a fresh nnet reproduces exact weights without optimizer key
+            other = AlphaZeroNNet(self.game, self.args)
+            other.optimizer.state["stale"] = {"step": 1}
+            self.assertTrue(other.load_checkpoint(prefix))
+            self.assertEqual(len(other.optimizer.state), 0)
+            for k, v in self.nnet.model.state_dict().items():
+                self.assertTrue(torch.equal(v, other.model.state_dict()[k]))
+
+    def test_load_checkpoint_accepts_exact_pt_path(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            prefix = os.path.join(tmpdir, "exact")
+            saved_path = self.nnet.save_checkpoint(prefix)
+            other = AlphaZeroNNet(self.game, self.args)
+            self.assertTrue(other.load_checkpoint(saved_path))
+
+    def test_load_full_checkpoint_restores_optimizer_state(self):
+        rows, cols = self.args.rows, self.args.columns
+        action_space = rows * cols
+        data = [
+            (numpy.zeros((rows, cols, 2)), numpy.ones(action_space) / action_space, 1.0)
+            for _ in range(8)
+        ]
+        self.nnet.train(data)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            prefix = os.path.join(tmpdir, "full")
+            saved_path = self.nnet.save_checkpoint(prefix)
+            payload = load_checkpoint_data(saved_path)
+            self.assertEqual(set(payload.keys()), {"model", "optimizer"})
+
+            other = AlphaZeroNNet(self.game, self.args)
+            self.assertTrue(other.load_checkpoint(prefix))
+            self.assertGreater(len(other.optimizer.state), 0)
+
+    def test_create_weights_only_checkpoint_strips_optimizer_and_is_smaller(self):
+        rows, cols = self.args.rows, self.args.columns
+        action_space = rows * cols
+        data = [
+            (numpy.zeros((rows, cols, 2)), numpy.ones(action_space) / action_space, 1.0)
+            for _ in range(8)
+        ]
+        self.nnet.train(data)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            full_path = self.nnet.save_checkpoint(os.path.join(tmpdir, "full"))
+            out_path = os.path.join(tmpdir, "out", "model.weights.pt")
+            returned = create_weights_only_checkpoint(full_path, out_path)
+            self.assertEqual(returned, out_path)
+            self.assertLess(os.path.getsize(out_path), os.path.getsize(full_path))
+
+            payload = load_checkpoint_data(out_path)
+            self.assertEqual(set(payload.keys()), {"model"})
+
+            other = AlphaZeroNNet(self.game, self.args)
+            self.assertTrue(other.load_checkpoint(out_path))
+            for k, v in self.nnet.model.state_dict().items():
+                self.assertTrue(torch.equal(v, other.model.state_dict()[k]))
+
+    def test_load_checkpoint_rejects_missing_model_key(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            bad_path = os.path.join(tmpdir, "bad.1.pt")
+            torch.save({"optimizer": {}}, bad_path)
+            self.assertFalse(self.nnet.load_checkpoint(bad_path))
+            with self.assertRaises(KeyError):
+                load_checkpoint_data(bad_path)
 
 
 if __name__ == "__main__":
