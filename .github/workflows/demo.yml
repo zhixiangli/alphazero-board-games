@@ -1,0 +1,113 @@
+name: Demo
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'web/**'
+      - 'scripts/export_onnx.py'
+      - 'tests/demo_export_test.py'
+      - 'alphazero/**'
+      - 'connect4/**'
+      - 'gomoku_9_9/**'
+      - 'gomoku_15_15/**'
+      - '.github/workflows/demo.yml'
+      - '.github/workflows/pages.yml'
+  pull_request:
+    paths:
+      - 'web/**'
+      - 'scripts/export_onnx.py'
+      - 'tests/demo_export_test.py'
+      - 'alphazero/**'
+      - 'connect4/**'
+      - 'gomoku_9_9/**'
+      - 'gomoku_15_15/**'
+      - '.github/workflows/demo.yml'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install Python dependencies
+        run: uv sync --dev
+
+      - name: Lint demo Python files
+        run: |
+          uv run ruff check scripts/export_onnx.py tests/demo_export_test.py
+          uv run ruff format --check scripts/export_onnx.py tests/demo_export_test.py
+
+      - name: Export and verify ONNX models
+        run: |
+          uv run --no-sync --with onnx --with onnxscript --with onnxruntime \
+            python scripts/export_onnx.py --preset all --output-dir dist/models --verify
+
+      - name: Run demo export and SEO tests
+        env:
+          DEMO_REQUIRE_ONNX: '1'
+        run: |
+          uv run --no-sync --with onnx --with onnxscript --with onnxruntime \
+            pytest tests/demo_export_test.py
+
+      - name: Run web engine unit tests
+        run: node --test web/tests/engine.test.mjs
+
+      - name: Render and verify OG image
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends librsvg2-bin
+          rsvg-convert -w 1280 -h 640 web/og.svg -o "$RUNNER_TEMP/og.png"
+          python3 -c '
+          import os, struct, pathlib
+          data = pathlib.Path(os.environ["RUNNER_TEMP"], "og.png").read_bytes()
+          assert data[:8] == b"\x89PNG\r\n\x1a\n", "Not a PNG"
+          w, h = struct.unpack(">II", data[16:24])
+          assert (w, h) == (1280, 640), f"Unexpected OG size: {(w, h)}"
+          print(f"Verified OG PNG: {w}x{h} ({len(data)} bytes)")
+          '
+
+      - name: Install ONNX Runtime Web and Playwright
+        run: |
+          mkdir -p "$RUNNER_TEMP/web-tools"
+          npm --prefix "$RUNNER_TEMP/web-tools" install --no-save --no-audit --no-fund \
+            onnxruntime-web@1.22.0 playwright-core
+
+      - name: Assemble static bundle
+        run: |
+          node web/build.mjs \
+            --out dist \
+            --models-dir dist/models \
+            --ort-dir "$RUNNER_TEMP/web-tools/node_modules/onnxruntime-web/dist" \
+            --og-png "$RUNNER_TEMP/og.png"
+
+      - name: Run headless browser smoke test
+        run: |
+          CHROME="$(command -v google-chrome || command -v chromium-browser || command -v chromium || true)"
+          if [ -z "$CHROME" ]; then
+            "$RUNNER_TEMP/web-tools/node_modules/.bin/playwright-core" install chromium --with-deps
+          fi
+          CHROME_PATH="$CHROME" NODE_PATH="$RUNNER_TEMP/web-tools/node_modules" \
+            node web/tests/smoke.mjs --dist dist

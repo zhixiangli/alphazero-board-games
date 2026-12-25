@@ -1,0 +1,134 @@
+name: Deploy Browser Demo to GitHub Pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional GitHub Release tag hosting .onnx assets (leave empty to export in Actions)'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install uv
+        if: ${{ inputs.release_tag == '' }}
+        uses: astral-sh/setup-uv@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Download ONNX models from Release
+        if: ${{ inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          mkdir -p dist/models
+          gh release download "$RELEASE_TAG" \
+            --dir dist/models \
+            --pattern '*.onnx'
+          gh release download "$RELEASE_TAG" \
+            --dir dist/models \
+            --pattern 'manifest.json' || true
+          python3 -c '
+          import hashlib, json, pathlib
+          models_dir = pathlib.Path("dist/models")
+          for preset in ("connect4", "gomoku_9_9", "gomoku_15_15"):
+              path = models_dir / f"{preset}.onnx"
+              assert path.is_file(), f"Missing release asset: {path.name}"
+          manifest_path = models_dir / "manifest.json"
+          if manifest_path.is_file():
+              manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+              for entry in manifest.get("presets", {}).values():
+                  fname = entry["file"]
+                  data = (models_dir / fname).read_bytes()
+                  digest = hashlib.sha256(data).hexdigest()
+                  assert digest == entry["sha256"], f"Checksum mismatch for {fname}"
+              print("Verified release asset checksums against manifest.json")
+          '
+
+      - name: Export and verify ONNX models in Actions
+        if: ${{ inputs.release_tag == '' }}
+        run: |
+          uv sync --no-dev
+          uv run --no-sync --with onnx --with onnxscript --with onnxruntime \
+            python scripts/export_onnx.py --preset all --output-dir dist/models --verify
+
+      - name: Upload ONNX models artifact
+        if: ${{ inputs.release_tag == '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: onnx-models
+          path: dist/models
+          retention-days: 14
+
+      - name: Render OG image
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends librsvg2-bin
+          rsvg-convert -w 1280 -h 640 web/og.svg -o "$RUNNER_TEMP/og.png"
+          python3 -c '
+          import os, struct, pathlib
+          data = pathlib.Path(os.environ["RUNNER_TEMP"], "og.png").read_bytes()
+          assert data[:8] == b"\x89PNG\r\n\x1a\n", "Not a PNG"
+          w, h = struct.unpack(">II", data[16:24])
+          assert (w, h) == (1280, 640), f"Unexpected OG size: {(w, h)}"
+          '
+
+      - name: Install ONNX Runtime Web
+        run: |
+          mkdir -p "$RUNNER_TEMP/web-tools"
+          npm --prefix "$RUNNER_TEMP/web-tools" install --no-save --no-audit --no-fund \
+            onnxruntime-web@1.22.0
+
+      - name: Assemble static site
+        run: |
+          node web/build.mjs \
+            --out dist \
+            --models-dir dist/models \
+            --ort-dir "$RUNNER_TEMP/web-tools/node_modules/onnxruntime-web/dist" \
+            --og-png "$RUNNER_TEMP/og.png"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
