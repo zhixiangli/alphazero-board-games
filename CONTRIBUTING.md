@@ -25,7 +25,7 @@ For quicker iteration while editing, run `uv run pytest -m "not slow"`. Run `uv 
 
 ## Adding a new game
 
-Use `connect4/` as a standalone template:
+See [docs/add-a-game.md](docs/add-a-game.md) for the full walkthrough and architecture diagram. Use `tictactoe/` as the smallest standalone template (or `connect4/` for non-square / gravity-based boards):
 
 1. Create a `<game>/` package and subclass `Game` from `alphazero/game.py`, implementing `get_initial_state`, `next_state`, `is_terminal_state`, `available_actions`, `get_canonical_form`, and `next_player` (plus optional hooks such as `augment_samples`).
 2. Add a config dataclass subclassing `AlphaZeroConfig` from `alphazero/config.py`.
