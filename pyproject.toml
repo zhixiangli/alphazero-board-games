@@ -19,8 +19,18 @@ dev = [
     "ruff>=0.15.10",
 ]
 
+[project.scripts]
+play-connect4 = "connect4.stdio_play:main"
+play-gomoku9 = "gomoku_9_9.stdio_play:main"
+play-gomoku15 = "gomoku_15_15.stdio_play:main"
+play-tictactoe = "tictactoe.stdio_play:main"
+train-connect4 = "connect4.trainer:main"
+train-gomoku9 = "gomoku_9_9.trainer:main"
+train-gomoku15 = "gomoku_15_15.trainer:main"
+train-tictactoe = "tictactoe.trainer:main"
+
 [tool.setuptools.packages.find]
-include = ["alphazero*", "gomoku_9_9*", "gomoku_15_15*", "connect4*"]
+include = ["alphazero*", "gomoku_9_9*", "gomoku_15_15*", "connect4*", "tictactoe*"]
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
