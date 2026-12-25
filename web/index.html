@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AlphaZero Board Games | Play in Browser</title>
+    <meta
+      name="description"
+      content="Play Connect4, Gomoku 9x9, and Gomoku 15x15 against pretrained PyTorch AlphaZero models in your browser using ONNX Runtime Web and MCTS."
+    />
+    <link rel="canonical" href="https://zhixiangli.github.io/alphazero-board-games/" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta name="theme-color" content="#f5f2eb" />
+
+    <meta property="og:title" content="AlphaZero Board Games | Play in Browser" />
+    <meta
+      property="og:description"
+      content="Play Connect4, Gomoku 9x9, and Gomoku 15x15 against pretrained PyTorch AlphaZero models in your browser using ONNX Runtime Web and MCTS."
+    />
+    <meta
+      property="og:image"
+      content="https://zhixiangli.github.io/alphazero-board-games/og.png"
+    />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta
+      property="og:image:alt"
+      content="AlphaZero Board Games browser demo showing a 9x9 Gomoku board with policy heatmap"
+    />
+    <meta property="og:url" content="https://zhixiangli.github.io/alphazero-board-games/" />
+    <meta property="og:type" content="website" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="AlphaZero Board Games | Play in Browser" />
+    <meta
+      name="twitter:description"
+      content="Play Connect4, Gomoku 9x9, and Gomoku 15x15 against pretrained PyTorch AlphaZero models in your browser using ONNX Runtime Web and MCTS."
+    />
+    <meta
+      name="twitter:image"
+      content="https://zhixiangli.github.io/alphazero-board-games/og.png"
+    />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareSourceCode",
+            "name": "AlphaZero Board Games",
+            "description": "Clean PyTorch AlphaZero implementation with MCTS and a dual-headed residual network for Gomoku (9x9, 15x15) and Connect4.",
+            "url": "https://zhixiangli.github.io/alphazero-board-games/",
+            "codeRepository": "https://github.com/zhixiangli/alphazero-board-games",
+            "license": "https://www.apache.org/licenses/LICENSE-2.0",
+            "programmingLanguage": ["Python", "JavaScript"],
+            "runtimePlatform": "PyTorch, ONNX Runtime Web",
+            "author": {
+              "@type": "Person",
+              "name": "Zhixiang Li",
+              "url": "https://github.com/zhixiangli"
+            }
+          },
+          {
+            "@type": "WebApplication",
+            "name": "AlphaZero Board Games Browser Demo",
+            "description": "Play Connect4, Gomoku 9x9, and Gomoku 15x15 against pretrained PyTorch AlphaZero models locally in WebAssembly via ONNX Runtime Web.",
+            "url": "https://zhixiangli.github.io/alphazero-board-games/",
+            "applicationCategory": "GameApplication",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires JavaScript and WebAssembly",
+            "isAccessibleForFree": true,
+            "image": "https://zhixiangli.github.io/alphazero-board-games/og.png",
+            "codeRepository": "https://github.com/zhixiangli/alphazero-board-games",
+            "license": "https://www.apache.org/licenses/LICENSE-2.0",
+            "programmingLanguage": "JavaScript",
+            "author": {
+              "@type": "Person",
+              "name": "Zhixiang Li",
+              "url": "https://github.com/zhixiangli"
+            },
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
+        ]
+      }
+    </script>
+
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div
+      id="app"
+      class="page"
+      data-status="booting"
+      data-preset="connect4"
+      data-moves="0"
+      data-model-ready="false"
+      data-winner=""
+    >
+      <header class="site-header">
+        <div class="header-copy">
+          <h1>AlphaZero Board Games</h1>
+          <p class="subtitle">
+            Pretrained PyTorch residual nets and MCTS running locally via ONNX Runtime Web.
+          </p>
+        </div>
+        <nav class="header-links" aria-label="Project links">
+          <a
+            class="pill-link"
+            href="https://github.com/zhixiangli/alphazero-board-games"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <a
+            class="pill-link pill-link--subtle"
+            href="https://github.com/zhixiangli/alphazero-board-games/blob/master/LICENSE"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Apache-2.0
+          </a>
+        </nav>
+      </header>
+
+      <div class="preset-bar" role="tablist" aria-label="Game preset">
+        <button
+          type="button"
+          class="preset-tab is-active"
+          role="tab"
+          aria-selected="true"
+          data-preset-btn="connect4"
+        >
+          Connect4 (6×7)
+        </button>
+        <button
+          type="button"
+          class="preset-tab"
+          role="tab"
+          aria-selected="false"
+          data-preset-btn="gomoku_9_9"
+        >
+          Gomoku 9×9
+        </button>
+        <button
+          type="button"
+          class="preset-tab"
+          role="tab"
+          aria-selected="false"
+          data-preset-btn="gomoku_15_15"
+        >
+          Gomoku 15×15
+        </button>
+      </div>
+
+      <main class="workspace">
+        <section class="card board-card" aria-label="Game board">
+          <div class="board-toolbar">
+            <div class="status-cluster">
+              <span id="turn-dot" class="turn-dot turn-dot--p1" aria-hidden="true"></span>
+              <span id="status-text" class="status-text" role="status" aria-live="polite">
+                Loading ONNX model…
+              </span>
+            </div>
+            <span id="preset-summary" class="preset-summary">
+              6×7 gravity grid · 4 in a row
+            </span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+
+          <div id="error-banner" class="error-banner" role="alert" hidden></div>
+
+          <div id="board-stage" class="board-stage">
+            <div id="c4-policy-strip" class="c4-policy-strip" hidden></div>
+            <div id="board-mount" class="board-mount"></div>
+          </div>
+
+          <div class="board-footer">
+            <span id="board-hint-text" class="board-hint-text">
+              Click any column or press Enter on a highlighted cell to play.
+            </span>
+            <span id="last-move-badge" class="last-move-badge" hidden></span>
+          </div>
+        </section>
+
+        <aside class="sidebar" aria-label="Evaluation and controls">
+          <section class="card panel">
+            <div class="panel-head">
+              <h2>Evaluation</h2>
+              <span id="eval-mode-badge" class="badge">Prior</span>
+            </div>
+
+            <div class="winbar-wrap">
+              <div class="winbar-labels">
+                <span id="p1-label">Red 50%</span>
+                <span id="raw-value" class="mono-muted">v = 0.00</span>
+                <span id="p2-label">Yellow 50%</span>
+              </div>
+              <div
+                class="winbar-track"
+                role="meter"
+                aria-label="Estimated win probability for first player"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="50"
+                id="winbar-meter"
+              >
+                <div id="winbar-p1" class="winbar-p1" style="width: 50%"></div>
+              </div>
+            </div>
+
+            <div class="heatmap-controls">
+              <label class="toggle-row" for="heatmap-toggle">
+                <input type="checkbox" id="heatmap-toggle" checked />
+                <span>Policy heatmap</span>
+              </label>
+              <div class="segmented segmented--compact" role="group" aria-label="Heatmap source">
+                <button
+                  type="button"
+                  class="seg-btn is-active"
+                  data-source-btn="auto"
+                  aria-pressed="true"
+                >
+                  Auto
+                </button>
+                <button
+                  type="button"
+                  class="seg-btn"
+                  data-source-btn="prior"
+                  aria-pressed="false"
+                >
+                  Prior
+                </button>
+              </div>
+            </div>
+
+            <div class="candidates-wrap">
+              <h3>Top moves</h3>
+              <ul id="candidate-list" class="candidate-list" aria-label="Top candidate moves">
+                <li class="candidate-empty">Waiting for model evaluation…</li>
+              </ul>
+            </div>
+          </section>
+
+          <section class="card panel">
+            <div class="panel-head">
+              <h2>Match</h2>
+            </div>
+
+            <div class="control-group">
+              <span class="control-label">Play as</span>
+              <div class="segmented" role="group" aria-label="Choose your side">
+                <button
+                  type="button"
+                  id="side-p1-btn"
+                  class="seg-btn is-active"
+                  data-side-btn="1"
+                  aria-pressed="true"
+                >
+                  1st (Red)
+                </button>
+                <button
+                  type="button"
+                  id="side-p2-btn"
+                  class="seg-btn"
+                  data-side-btn="-1"
+                  aria-pressed="false"
+                >
+                  2nd (Yellow)
+                </button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label" for="sim-select">AI simulations</label>
+              <select id="sim-select" class="select-input"></select>
+            </div>
+
+            <div class="button-row">
+              <button type="button" id="new-game-btn" class="btn btn--primary">
+                New game
+              </button>
+              <button type="button" id="undo-btn" class="btn" disabled>Undo</button>
+              <button type="button" id="hint-btn" class="btn" disabled>Hint</button>
+            </div>
+          </section>
+
+          <section class="card panel">
+            <div class="panel-head">
+              <h2>Model &amp; moves</h2>
+              <span id="move-count-badge" class="badge badge--muted">0 plies</span>
+            </div>
+
+            <dl class="meta-grid">
+              <div>
+                <dt>Network</dt>
+                <dd id="meta-arch">64 ch · 4 res</dd>
+              </div>
+              <div>
+                <dt>ONNX size</dt>
+                <dd id="meta-size">…</dd>
+              </div>
+              <div>
+                <dt>Runtime</dt>
+                <dd id="meta-runtime">WASM (1T)</dd>
+              </div>
+              <div>
+                <dt>Last eval</dt>
+                <dd id="meta-latency">—</dd>
+              </div>
+            </dl>
+
+            <div id="move-history" class="move-history" aria-label="Move history">
+              <span class="history-empty">No moves yet.</span>
+            </div>
+          </section>
+        </aside>
+      </main>
+
+      <footer class="site-footer">
+        <p>
+          Runs entirely in your browser with no server or tracking. Models are exported from
+          <a
+            href="https://github.com/zhixiangli/alphazero-board-games"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            zhixiangli/alphazero-board-games
+          </a>
+          · Companion arena:
+          <a
+            href="https://github.com/zhixiangli/gomoku-battle"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            gomoku-battle
+          </a>
+          · <a href="./llms.txt">llms.txt</a>
+        </p>
+      </footer>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

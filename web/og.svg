@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <!-- Background (flat layered colors for identical rendering across rsvg, ImageMagick, and browsers) -->
+  <rect x="0" y="0" width="1280" height="640" fill="#0f172a"/>
+  <circle cx="980" cy="310" r="340" fill="#0d9488" fill-opacity="0.14"/>
+  <circle cx="170" cy="540" r="240" fill="#f59e0b" fill-opacity="0.06"/>
+
+  <!-- Left column typography -->
+  <rect x="76" y="88" width="232" height="36" rx="18" fill="#134e4a" stroke="#2dd4bf" stroke-opacity="0.55" stroke-width="1.4"/>
+  <text x="192" y="112" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#5eead4" letter-spacing="0.8">IN-BROWSER DEMO</text>
+
+  <text x="76" y="206" font-family="DejaVu Sans, Liberation Sans, Arial, Helvetica, sans-serif" font-size="60" font-weight="bold" fill="#f8fafc">AlphaZero</text>
+  <text x="76" y="274" font-family="DejaVu Sans, Liberation Sans, Arial, Helvetica, sans-serif" font-size="60" font-weight="bold" fill="#f8fafc">Board Games</text>
+
+  <text x="76" y="336" font-family="DejaVu Sans, Liberation Sans, Arial, Helvetica, sans-serif" font-size="25" fill="#cbd5e1">Play Connect4, Gomoku 9x9, and 15x15</text>
+  <text x="76" y="372" font-family="DejaVu Sans, Liberation Sans, Arial, Helvetica, sans-serif" font-size="25" fill="#cbd5e1">locally with MCTS and policy heatmaps.</text>
+
+  <!-- Feature pills -->
+  <rect x="76" y="422" width="192" height="42" rx="10" fill="#1e293b" stroke="#475569" stroke-width="1.4"/>
+  <text x="172" y="449" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#e2e8f0">PyTorch to ONNX</text>
+
+  <rect x="284" y="422" width="222" height="42" rx="10" fill="#1e293b" stroke="#475569" stroke-width="1.4"/>
+  <text x="395" y="449" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#e2e8f0">ONNX Runtime Web</text>
+
+  <rect x="522" y="422" width="136" height="42" rx="10" fill="#1e293b" stroke="#475569" stroke-width="1.4"/>
+  <text x="590" y="449" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#e2e8f0">Apache-2.0</text>
+
+  <text x="76" y="548" font-family="DejaVu Sans, Liberation Sans, Arial, Helvetica, sans-serif" font-size="20" fill="#94a3b8">zhixiangli.github.io/alphazero-board-games</text>
+
+  <!-- Right column stylized 9x9 Gomoku board (absolute coordinates: origin 748, 72) -->
+  <rect x="758" y="84" width="456" height="456" rx="20" fill="#020617" fill-opacity="0.55"/>
+  <rect x="748" y="72" width="456" height="456" rx="20" fill="#e5bc74" stroke="#9a6b2f" stroke-width="3.5"/>
+  <rect x="756" y="80" width="440" height="440" rx="15" fill="none" stroke="#f3d7a0" stroke-opacity="0.45" stroke-width="2"/>
+
+  <!-- Grid lines: 9x9 from x=796..1156, y=120..480 step 45 -->
+  <line x1="796" y1="120" x2="1156" y2="120" stroke="#5c401f" stroke-width="1.6"/>
+  <line x1="796" y1="165" x2="1156" y2="165" stroke="#5c401f" stroke-width="1.6"/>
+  <line x1="796" y1="210" x2="1156" y2="210" stroke="#5c401f" stroke-width="1.6"/>
+  <line x1="796" y1="255" x2="1156" y2="255" stroke="#5c401f" stroke-width="1.6"/>
+  <line x1="796" y1="300" x2="1156" y2="300" stroke="#5c401f" stroke-width="1.6"/>
+  <line x1="796" y1="345" x2="1156" y2="345" stroke="#5c401f" stroke-width="1.6"/>
+  <line x1="796" y1="390" x2="1156" y2="390" stroke="#5c401f" stroke-width="1.6"/>
+  <line x1="796" y1="435" x2="1156" y2="435" stroke="#5c401f" stroke-width="1.6"/>
+  <line x1="796" y1="480" x2="1156" y2="480" stroke="#5c401f" stroke-width="1.6"/>
+
+  <line x1="796" y1="120" x2="796" y2="480" stroke="#5c401f" stroke-width="1.6"/>
+  <line x1="841" y1="120" x2="841" y2="480" stroke="#5c401f" stroke-width="1.6"/>
+  <line x1="886" y1="120" x2="886" y2="480" stroke="#5c401f" stroke-width="1.6"/>
+  <line x1="931" y1="120" x2="931" y2="480" stroke="#5c401f" stroke-width="1.6"/>
+  <line x1="976" y1="120" x2="976" y2="480" stroke="#5c401f" stroke-width="1.6"/>
+  <line x1="1021" y1="120" x2="1021" y2="480" stroke="#5c401f" stroke-width="1.6"/>
+  <line x1="1066" y1="120" x2="1066" y2="480" stroke="#5c401f" stroke-width="1.6"/>
+  <line x1="1111" y1="120" x2="1111" y2="480" stroke="#5c401f" stroke-width="1.6"/>
+  <line x1="1156" y1="120" x2="1156" y2="480" stroke="#5c401f" stroke-width="1.6"/>
+
+  <!-- Star points -->
+  <circle cx="886" cy="210" r="4" fill="#4a3216"/>
+  <circle cx="1066" cy="210" r="4" fill="#4a3216"/>
+  <circle cx="976" cy="300" r="4" fill="#4a3216"/>
+  <circle cx="886" cy="390" r="4" fill="#4a3216"/>
+  <circle cx="1066" cy="390" r="4" fill="#4a3216"/>
+
+  <!-- Policy heatmap cells -->
+  <circle cx="1066" cy="210" r="19" fill="#0d9488" fill-opacity="0.9" stroke="#ccfbf1" stroke-width="2.2"/>
+  <text x="1066" y="215" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#ffffff">44%</text>
+
+  <circle cx="886" cy="390" r="18" fill="#0d9488" fill-opacity="0.68"/>
+  <text x="886" y="395" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#ffffff">23%</text>
+
+  <circle cx="1021" cy="345" r="16" fill="#0d9488" fill-opacity="0.5"/>
+  <text x="1021" y="350" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, Helvetica, sans-serif" font-size="11" font-weight="bold" fill="#042f2e">14%</text>
+
+  <circle cx="931" cy="210" r="14" fill="#0d9488" fill-opacity="0.34"/>
+  <circle cx="1066" cy="300" r="13" fill="#0d9488" fill-opacity="0.28"/>
+  <circle cx="976" cy="390" r="12" fill="#0d9488" fill-opacity="0.24"/>
+
+  <!-- Black stones with subtle specular highlight -->
+  <circle cx="978" cy="302" r="18.5" fill="#1c1917" fill-opacity="0.28"/>
+  <circle cx="976" cy="300" r="18.5" fill="#18181b"/>
+  <circle cx="970" cy="294" r="5" fill="#52525b" fill-opacity="0.7"/>
+
+  <circle cx="1023" cy="257" r="18.5" fill="#1c1917" fill-opacity="0.28"/>
+  <circle cx="1021" cy="255" r="18.5" fill="#18181b"/>
+  <circle cx="1015" cy="249" r="5" fill="#52525b" fill-opacity="0.7"/>
+
+  <circle cx="933" cy="347" r="18.5" fill="#1c1917" fill-opacity="0.28"/>
+  <circle cx="931" cy="345" r="18.5" fill="#18181b"/>
+  <circle cx="925" cy="339" r="5" fill="#52525b" fill-opacity="0.7"/>
+
+  <circle cx="978" cy="212" r="18.5" fill="#1c1917" fill-opacity="0.28"/>
+  <circle cx="976" cy="210" r="18.5" fill="#18181b"/>
+  <circle cx="970" cy="204" r="5" fill="#52525b" fill-opacity="0.7"/>
+
+  <!-- White stones with subtle shading -->
+  <circle cx="933" cy="302" r="18.5" fill="#1c1917" fill-opacity="0.24"/>
+  <circle cx="931" cy="300" r="18.5" fill="#f1f5f9" stroke="#64748b" stroke-width="1.2"/>
+  <circle cx="926" cy="295" r="5" fill="#ffffff"/>
+
+  <circle cx="933" cy="257" r="18.5" fill="#1c1917" fill-opacity="0.24"/>
+  <circle cx="931" cy="255" r="18.5" fill="#f1f5f9" stroke="#64748b" stroke-width="1.2"/>
+  <circle cx="926" cy="250" r="5" fill="#ffffff"/>
+
+  <circle cx="1023" cy="302" r="18.5" fill="#1c1917" fill-opacity="0.24"/>
+  <circle cx="1021" cy="300" r="18.5" fill="#f1f5f9" stroke="#64748b" stroke-width="1.2"/>
+  <circle cx="1016" cy="295" r="5" fill="#ffffff"/>
+
+  <circle cx="978" cy="257" r="18.5" fill="#1c1917" fill-opacity="0.24"/>
+  <circle cx="976" cy="255" r="18.5" fill="#f1f5f9" stroke="#64748b" stroke-width="1.2"/>
+  <circle cx="976" cy="255" r="4.8" fill="#dc2626"/>
+
+  <!-- Win probability bar beneath board -->
+  <rect x="748" y="550" width="456" height="14" rx="7" fill="#e2e8f0"/>
+  <rect x="748" y="550" width="266" height="14" rx="7" fill="#0d9488"/>
+  <text x="748" y="584" font-family="DejaVu Sans, Liberation Sans, Arial, Helvetica, sans-serif" font-size="14" fill="#cbd5e1">Black 58%</text>
+  <text x="976" y="584" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, Helvetica, sans-serif" font-size="13" fill="#94a3b8">Policy + MCTS Eval</text>
+  <text x="1204" y="584" text-anchor="end" font-family="DejaVu Sans, Liberation Sans, Arial, Helvetica, sans-serif" font-size="14" fill="#cbd5e1">White 42%</text>
+</svg>
