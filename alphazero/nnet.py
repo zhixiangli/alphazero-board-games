@@ -12,6 +12,29 @@ import torch.nn as nn
 import torch.optim as optim
 
 
+def load_checkpoint_data(path):
+    """Load and validate a full or weights-only checkpoint dictionary on CPU."""
+    checkpoint = torch.load(path, map_location="cpu", weights_only=True)
+    if not isinstance(checkpoint, dict) or not isinstance(
+        checkpoint.get("model"), dict
+    ):
+        raise KeyError("checkpoint must be a dict containing a 'model' state_dict")
+    return checkpoint
+
+
+def create_weights_only_checkpoint(source_path, output_path):
+    """Copy only the model state_dict from *source_path* to *output_path*.
+
+    Accepts both full (model + optimizer) and already weights-only checkpoints.
+    """
+    checkpoint = load_checkpoint_data(source_path)
+    parent = os.path.dirname(output_path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    torch.save({"model": checkpoint["model"]}, output_path)
+    return output_path
+
+
 class NNet:
     def train(self, data):
         raise NotImplementedError()
@@ -211,17 +234,22 @@ class AlphaZeroNNet(NNet):
             policy = torch.softmax(policy_logits, dim=1)
         return policy[0].numpy(), value[0][0].numpy()
 
-    def save_checkpoint(self, filename):
-        torch.save(
-            {
-                "model": self.model.state_dict(),
-                "optimizer": self.optimizer.state_dict(),
-            },
-            "%s.%s.pt" % (filename, int(time.time() * 1000)),
-        )
+    def save_checkpoint(self, filename, weights_only=False):
+        parent = os.path.dirname(filename)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        payload = {"model": self.model.state_dict()}
+        if not weights_only:
+            payload["optimizer"] = self.optimizer.state_dict()
+        path = "%s.%s.pt" % (filename, int(time.time() * 1000))
+        torch.save(payload, path)
+        return path
 
     def load_checkpoint(self, filename):
-        files = glob.glob(filename + "*.pt")
+        if filename.endswith(".pt") and os.path.isfile(filename):
+            files = [filename]
+        else:
+            files = glob.glob(filename + "*.pt")
         if len(files) < 1:
             logging.warning("no checkpoint files found for pattern %s*.pt", filename)
             return False
@@ -229,13 +257,21 @@ class AlphaZeroNNet(NNet):
         latest_file_abs_path = os.path.abspath(latest_file)
         try:
             logging.info("loading model checkpoint from %s", latest_file_abs_path)
-            checkpoint = torch.load(latest_file_abs_path, weights_only=True)
+            checkpoint = load_checkpoint_data(latest_file_abs_path)
             self.model.load_state_dict(checkpoint["model"])
-            self.optimizer.load_state_dict(checkpoint["optimizer"])
+            optimizer_state = checkpoint.get("optimizer")
+            if optimizer_state is not None:
+                self.optimizer.load_state_dict(optimizer_state)
+            else:
+                self.optimizer.state.clear()
+                logging.info(
+                    "checkpoint %s has no optimizer state; loaded model weights only",
+                    latest_file_abs_path,
+                )
             self._frozen_model = None
             logging.info("loaded model checkpoint from %s", latest_file_abs_path)
             return True
-        except (RuntimeError, KeyError) as e:
+        except (RuntimeError, KeyError, ValueError, TypeError) as e:
             logging.error(
                 "failed to load checkpoint from %s: %s", latest_file_abs_path, e
             )
