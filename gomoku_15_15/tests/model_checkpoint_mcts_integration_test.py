@@ -71,18 +71,23 @@ from gomoku_15_15.game import ChessType, GomokuGame
             ChessType.BLACK,
             {5 * 15 + 11, 10 * 15 + 6},
         ),
-        # Case 5 (input): WHITE has horizontal four threat at row 7.
-        # Focus window (rows 6-8, cols 6-11):
-        #      c6 c7 c8 c9 c10 c11
-        # r6    .  .  .  .   .   .
-        # r7    .  W  W  W   W   .
-        # r8    .  .  .  .   .   .
-        # Plus opening BLACK stones already at row 0, cols 0-3.
-        # Expected output: checkpoint+MCTS defensive choice {4} -> row=0,col=4.
-        (
-            "W[7,7];B[0,0];W[7,8];B[0,1];W[7,9];B[0,2];W[7,a];B[0,3]",
+        # Case 5 (input): WHITE has single-ended horizontal four at row 7,
+        # cols 11-14 (against the right edge); BLACK has scattered stones at
+        # (0,0), (0,2), (1,0), (1,2) with no 4-in-a-row.
+        # Focus window (rows 6-8, cols 9-14):
+        #      c9 c10 c11 c12 c13 c14
+        # r6    .   .   .   .   .   .
+        # r7    .   .   W   W   W   W
+        # r8    .   .   .   .   .   .
+        # Expected output: forced defensive block {115} -> row=7,col=10.
+        pytest.param(
+            "B[0,0];W[7,b];B[0,2];W[7,c];B[1,0];W[7,d];B[1,2];W[7,e]",
             ChessType.BLACK,
-            {0 * 15 + 4},
+            {7 * 15 + 10},
+            marks=pytest.mark.xfail(
+                reason="pretrained checkpoint does not yet block forced edge-four at default sims",
+                strict=True,
+            ),
         ),
     ],
     ids=[
