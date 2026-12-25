@@ -75,7 +75,9 @@ def test_hex_action_and_dec_action_support_high_coords(gomoku15_game):
     ],
     ids=["horizontal", "vertical", "diagonal", "anti_diagonal"],
 )
-def test_terminal_wins_for_all_line_directions(gomoku15_game, build_sgf, moves, last_action, player):
+def test_terminal_wins_for_all_line_directions(
+    gomoku15_game, build_sgf, moves, last_action, player
+):
     board = build_sgf(moves)
     assert gomoku15_game.is_terminal_state(board, last_action, player) == player
 

@@ -80,29 +80,45 @@ def mcts_args():
 
 
 @pytest.mark.unit
-def test_simulate_returns_aligned_actions_and_counts(tiny_game, uniform_nnet, mcts_args):
-    actions, counts = MCTS(uniform_nnet, tiny_game, mcts_args).simulate(*tiny_game.get_initial_state())
+def test_simulate_returns_aligned_actions_and_counts(
+    tiny_game, uniform_nnet, mcts_args
+):
+    actions, counts = MCTS(uniform_nnet, tiny_game, mcts_args).simulate(
+        *tiny_game.get_initial_state()
+    )
     assert len(actions) == len(counts)
     assert len(actions) > 0
 
 
 @pytest.mark.unit
-def test_simulate_distributes_all_visits_across_children(tiny_game, uniform_nnet, mcts_args):
-    _, counts = MCTS(uniform_nnet, tiny_game, mcts_args).simulate(*tiny_game.get_initial_state())
+def test_simulate_distributes_all_visits_across_children(
+    tiny_game, uniform_nnet, mcts_args
+):
+    _, counts = MCTS(uniform_nnet, tiny_game, mcts_args).simulate(
+        *tiny_game.get_initial_state()
+    )
     assert int(numpy.sum(counts)) == mcts_args.simulation_num - 1
 
 
 @pytest.mark.unit
-def test_simulate_prefers_center_and_keeps_symmetric_edges(tiny_game, uniform_nnet, mcts_args):
-    actions, counts = MCTS(uniform_nnet, tiny_game, mcts_args).simulate(*tiny_game.get_initial_state())
+def test_simulate_prefers_center_and_keeps_symmetric_edges(
+    tiny_game, uniform_nnet, mcts_args
+):
+    actions, counts = MCTS(uniform_nnet, tiny_game, mcts_args).simulate(
+        *tiny_game.get_initial_state()
+    )
     action_list = list(actions)
 
     center_index = action_list.index(1)
-    assert int(numpy.argmax(counts)) == center_index, "Center move should be most visited on symmetric board"
+    assert int(numpy.argmax(counts)) == center_index, (
+        "Center move should be most visited on symmetric board"
+    )
 
     left_index = action_list.index(0)
     right_index = action_list.index(2)
-    assert int(counts[left_index]) == int(counts[right_index]), "Symmetric edge moves should receive equal visits"
+    assert int(counts[left_index]) == int(counts[right_index]), (
+        "Symmetric edge moves should receive equal visits"
+    )
 
 
 @pytest.mark.unit
@@ -132,7 +148,9 @@ def test_simulate_applies_dirichlet_noise_to_root_when_enabled(tiny_game, unifor
     board, player = tiny_game.get_initial_state()
 
     with pytest.MonkeyPatch.context() as monkeypatch:
-        monkeypatch.setattr("numpy.random.dirichlet", lambda *_: numpy.array([0.7, 0.2, 0.1]))
+        monkeypatch.setattr(
+            "numpy.random.dirichlet", lambda *_: numpy.array([0.7, 0.2, 0.1])
+        )
         mcts.simulate(board, player, add_root_noise=True)
 
     expected = (1.0 - args.dirichlet_epsilon) * (numpy.ones(3) / 3.0) + (
@@ -178,7 +196,9 @@ def test_simulate_handles_single_forced_winning_move(tiny_game, uniform_nnet):
 
 @pytest.mark.unit
 @pytest.mark.parametrize("simulation_num", [0, 1])
-def test_simulate_rejects_insufficient_simulations(tiny_game, uniform_nnet, simulation_num):
+def test_simulate_rejects_insufficient_simulations(
+    tiny_game, uniform_nnet, simulation_num
+):
     mcts = MCTS(
         uniform_nnet,
         tiny_game,

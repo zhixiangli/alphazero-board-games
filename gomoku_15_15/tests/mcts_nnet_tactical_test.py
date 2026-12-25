@@ -142,8 +142,8 @@ def test_mcts_nnet_pipeline_selects_expected_tactical_move(
 ):
     board = build_sgf(moves)
 
-    actions, counts = MCTS(tactical_nnet, gomoku15_tactical_game, tactical_mcts_args).simulate(
-        board, player
-    )
+    actions, counts = MCTS(
+        tactical_nnet, gomoku15_tactical_game, tactical_mcts_args
+    ).simulate(board, player)
 
     assert int(actions[numpy.argmax(counts)]) == expected_action

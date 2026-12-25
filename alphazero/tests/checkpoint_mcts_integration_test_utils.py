@@ -22,7 +22,9 @@ def assert_best_actions_from_checkpoint_in_expected_set(
     config.simulation_num = simulation_num
 
     checkpoints = glob.glob(config.save_checkpoint_path + "*.pt")
-    assert checkpoints, f"No checkpoints found for pattern: {config.save_checkpoint_path}*.pt"
+    assert checkpoints, (
+        f"No checkpoints found for pattern: {config.save_checkpoint_path}*.pt"
+    )
 
     latest_checkpoint = max(checkpoints, key=os.path.getmtime)
     assert latest_checkpoint.startswith(f"./{checkpoint_dir}/model.")
