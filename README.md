@@ -4,6 +4,7 @@
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
 [![PyTorch 2.x](https://img.shields.io/badge/PyTorch-2.x-ee4c2c.svg)](https://pytorch.org/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-green.svg)](LICENSE)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/zhixiangli/alphazero-board-games/blob/master/notebooks/quickstart.ipynb)
 
 English | [中文](README_zh.md)
 
@@ -32,17 +33,20 @@ On Linux and Windows, `uv sync` installs CPU-only PyTorch by default.
 ### 3. Play in the terminal
 
 ```bash
-uv run python -m gomoku_9_9.stdio_play
-uv run python -m gomoku_15_15.stdio_play
-uv run python -m connect4.stdio_play
+uv run play-gomoku9
+uv run play-gomoku15
+uv run play-connect4
 ```
 
-Each command loads the pretrained checkpoint from its `data/` directory, prints the ASCII board, and prompts for your move (`Your move (B): ` by default).
+You can also invoke the modules directly (for example `uv run python -m connect4.stdio_play`). Each command loads the pretrained checkpoint from its `data/` directory, prints the ASCII board, and prompts for your move (`Your move (B): ` by default).
+
+For a quick 3×3 smoke test, train a Tic-Tac-Toe checkpoint first and then play with `uv run play-tictactoe` (no Tic-Tac-Toe `.pt` checkpoint is committed to the repository).
 
 ## Controls and options
 
 - **Gomoku move format:** `E5` or `E 5` (`A1`–`I9` for 9×9, `A1`–`O15` for 15×15)
 - **Connect4 move format:** column number `1`–`7` (example: `4`)
+- **Tic-Tac-Toe move format:** `B2` or `B 2` (`A1`–`C3`)
 - **Commands:** `help` (`h`, `?`), `quit` (`exit`, `q`)
 
 Common CLI flags:
@@ -60,27 +64,68 @@ uv run python -m connect4.stdio_play --human-color W --simulation-num 400
 ## What's included
 
 ```text
-alphazero/      Shared core (~1,000 LOC across 9 files: game API, MCTS, network, RL loop, trainer, stdio runner)
-gomoku_9_9/     9×9 Gomoku preset, trainer, stdio player, and pretrained checkpoint
-gomoku_15_15/   15×15 Gomoku preset, trainer, stdio player, and pretrained checkpoint
-connect4/       Connect4 preset, trainer, stdio player, and pretrained checkpoint
+alphazero/                  Shared core (~1,000 LOC: game API, MCTS, network, RL loop, trainer, stdio runner)
+gomoku_9_9/                 9×9 Gomoku preset, trainer, stdio player, and pretrained checkpoint
+gomoku_15_15/               15×15 Gomoku preset, trainer, stdio player, and pretrained checkpoint
+connect4/                   Connect4 preset, trainer, stdio player, and pretrained checkpoint
+tictactoe/                  3×3 Tic-Tac-Toe smoke-test and template preset (no committed checkpoint)
+scripts/eval.py             Baseline evaluator against Random and rollout-based Pure MCTS
+notebooks/quickstart.ipynb  Colab-ready CPU walkthrough (train, strip weights, evaluate, inspect MCTS)
+docs/add-a-game.md          Guide and architecture diagram for adding a new game
 ```
 
-Each game ships with a pretrained `.pt` checkpoint in its `data/` directory.
+Gomoku (9×9, 15×15) and Connect4 each ship with a pretrained `.pt` checkpoint in their `data/` directory.
 
 ## Train models
 
 ```bash
-uv run python -m gomoku_9_9.trainer
-uv run python -m gomoku_15_15.trainer
-uv run python -m connect4.trainer
+uv run train-gomoku9
+uv run train-gomoku15
+uv run train-connect4
+uv run train-tictactoe --max-iterations 50
 ```
 
-Trainers currently log to `./gomoku_9_9/data/gomoku.log`, `./gomoku_15_15/data/gomoku.log`, and `./connect4/data/connect4.log` rather than stdout, and run until interrupted (`Ctrl+C`). Override the log destination with `-logpath` and any config dataclass field with `-<field_name>`:
+Trainers log to **both stdout and a log file** (`./gomoku_9_9/data/gomoku.log`, `./gomoku_15_15/data/gomoku.log`, `./connect4/data/connect4.log`, or `./tictactoe/data/tictactoe.log`) and run until interrupted (`Ctrl+C`) unless `--max-iterations N` is given. Pass `--quiet` (`-q`) to suppress stdout while keeping the log file, `--log-path` (`--logpath` / `-logpath`) to change the log destination, and `--<field-name>` (plus `--<field_name>` and legacy `-<field_name>`) to override any config dataclass field:
 
 ```bash
-uv run python -m gomoku_15_15.trainer -simulation_num 1200 -train_interval 20 -logpath ./run.log
+uv run train-gomoku15 --simulation-num 1200 --train-interval 20 --max-iterations 40 --log-path ./run.log
 ```
+
+### Weights-only checkpoints
+
+Training saves full checkpoints (`{"model", "optimizer"}`) so runs can resume. For inference or sharing, you can omit optimizer state (~3× smaller files) while staying backward-compatible with `AlphaZeroNNet.load_checkpoint` (which accepts both full and weights-only `.pt` files):
+
+```python
+from alphazero.nnet import create_weights_only_checkpoint
+
+create_weights_only_checkpoint(
+    "connect4/data/model.1771199333074.pt",
+    "/tmp/connect4.weights.pt",
+)
+```
+
+`AlphaZeroNNet.save_checkpoint(prefix, weights_only=True)` also writes a weights-only checkpoint directly.
+
+## Evaluate checkpoints
+
+Run `scripts/eval.py` to pit a checkpoint against a uniform `random` player and a rollout-based UCT `pure-mcts` baseline (`c = sqrt(2)`, one random playout per expanded leaf), alternating who moves first:
+
+```bash
+uv run python scripts/eval.py --game connect4 --opponent both --games 50 --simulation-num 50 --pure-mcts-sims 50 --seed 42
+```
+
+Baseline results for the bundled checkpoints (PyTorch `2.15.0+cpu`, `--threads 2`, `--seed 42`, 50 games each alternating first player; `Score = (W + 0.5 * D) / Games`):
+
+| Game | Opponent | Games | AZ sims | Opp sims | W / D / L | Score | Time (s) |
+|---|---|---:|---:|---:|---|---:|---:|
+| `connect4` | random | 50 | 50 | — | 50 / 0 / 0 | 100.0% | 21.42 |
+| `connect4` | pure-mcts | 50 | 50 | 50 | 49 / 0 / 1 | 98.0% | 46.60 |
+| `gomoku_9_9` | random | 50 | 50 | — | 50 / 0 / 0 | 100.0% | 15.08 |
+| `gomoku_9_9` | pure-mcts | 50 | 50 | 50 | 50 / 0 / 0 | 100.0% | 37.55 |
+| `gomoku_15_15` | random | 50 | 25 | — | 50 / 0 / 0 | 100.0% | 14.50 |
+| `gomoku_15_15` | pure-mcts | 50 | 25 | 25 | 50 / 0 / 0 | 100.0% | 56.96 |
+
+For `gomoku_15_15`, the run above used `--simulation-num 25 --pure-mcts-sims 25` to keep 2-thread CPU runtime around a minute; for `tictactoe`, pass `--checkpoint-path` (or `--allow-untrained` for a smoke test).
 
 ## Run tests
 
@@ -91,7 +136,7 @@ uv run pytest -m "not slow"
 uv run pytest -m slow
 ```
 
-`pytest` is configured via `pytest.ini` (`pythonpath = .`, `--import-mode=importlib`). Tests live under `alphazero/tests/`, `gomoku_9_9/tests/`, `gomoku_15_15/tests/`, and `connect4/tests/`, with markers `unit`, `integration`, and `slow`.
+`pytest` is configured via `pytest.ini` (`pythonpath = .`, `--import-mode=importlib`). Tests live under `alphazero/tests/`, `gomoku_9_9/tests/`, `gomoku_15_15/tests/`, `connect4/tests/`, `tictactoe/tests/`, and `scripts/tests/`, with markers `unit`, `integration`, and `slow`.
 
 ## Continuous Integration
 
@@ -118,7 +163,7 @@ uv run pytest
 
 - **CPU-only currently:** Training and inference run on CPU only; CUDA and MPS support are not implemented yet.
 - **No batched MCTS leaf evaluation yet:** Simulations evaluate one leaf node at a time, limiting throughput on larger boards.
-- **No published Elo or win-rate table yet:** Playing strength for the included checkpoints is not benchmarked yet (tracked in Issues).
+- **No Elo rating ladder yet:** The table above reports win rates against Random and low-simulation Pure MCTS, not Elo ratings against strong external engines.
 - **No GUI or browser demo yet:** Interactive play is terminal ASCII only.
 
 ## FAQ
@@ -130,7 +175,7 @@ The shared `alphazero/` package is ~1,000 lines across 9 files, so you can read 
 Yes. The codebase currently runs on CPU only, and `uv sync` installs CPU-only PyTorch wheels on Linux and Windows by default.
 
 **Where do training logs go?**  
-Trainers write to `./gomoku_9_9/data/gomoku.log`, `./gomoku_15_15/data/gomoku.log`, or `./connect4/data/connect4.log` instead of stdout. Pass `-logpath /path/to/file.log` to change the path, and press `Ctrl+C` to stop training.
+Trainers log to stdout by default and also append to `./gomoku_9_9/data/gomoku.log`, `./gomoku_15_15/data/gomoku.log`, `./connect4/data/connect4.log`, or `./tictactoe/data/tictactoe.log`. Pass `--quiet` (`-q`) to disable stdout, `--log-path /path/to/file.log` (or legacy `-logpath`) to change the file path, and `--max-iterations N` to stop automatically (otherwise press `Ctrl+C`).
 
 **How do I play Connect4 vs Gomoku?**  
 Run `uv run python -m connect4.stdio_play` and enter a column number (`1`–`7`). For Gomoku, run `uv run python -m gomoku_9_9.stdio_play` or `uv run python -m gomoku_15_15.stdio_play` and enter coordinates like `E5` or `E 5`. Both accept `--human-color B|W` and `--simulation-num N`.
@@ -142,6 +187,8 @@ Use [zhixiangli/gomoku-battle](https://github.com/zhixiangli/gomoku-battle), a c
 
 - **Arena:** [zhixiangli/gomoku-battle](https://github.com/zhixiangli/gomoku-battle) to pit Gomoku engines against each other.
 - **Write-up:** [How I Built a Readable AlphaZero From Scratch — A Deep Dive Into the Code](https://dev.to/zhixiangli/how-i-built-a-readable-alphazero-from-scratch-a-deep-dive-into-the-code-4dn) on DEV Community.
+- **Quickstart notebook:** [notebooks/quickstart.ipynb](notebooks/quickstart.ipynb) (runs in Google Colab or locally on CPU).
+- **Add a game:** See [docs/add-a-game.md](docs/add-a-game.md) for the `Game` contract, architecture diagram, and checklist.
 - **Contributing:** See [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Author:** More repositories at [github.com/zhixiangli](https://github.com/zhixiangli).
 - **Papers and references:**
