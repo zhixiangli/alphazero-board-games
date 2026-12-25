@@ -79,7 +79,9 @@ def run_stdio_game(
     game = game_class(config)
     nnet = AlphaZeroNNet(game, config)
     if not nnet.load_checkpoint(cli_args.checkpoint_path):
-        parser.error(f"could not load checkpoint matching {cli_args.checkpoint_path}*.pt")
+        parser.error(
+            f"could not load checkpoint matching {cli_args.checkpoint_path}*.pt"
+        )
     mcts = MCTS(nnet, game, config)
 
     board, player = game.get_initial_state()
