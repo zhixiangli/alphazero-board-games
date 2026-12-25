@@ -27,7 +27,7 @@ For quicker iteration while editing, run `uv run pytest -m "not slow"`. Run `uv 
 
 Use `connect4/` as a standalone template:
 
-1. Create a `<game>/` package and subclass `Game` from `alphazero/game.py`, implementing `get_initial_state`, `next_state`, `is_terminal_state`, `available_actions`, and `get_canonical_form` (plus optional hooks such as `augment_samples`).
+1. Create a `<game>/` package and subclass `Game` from `alphazero/game.py`, implementing `get_initial_state`, `next_state`, `is_terminal_state`, `available_actions`, `get_canonical_form`, and `next_player` (plus optional hooks such as `augment_samples`).
 2. Add a config dataclass subclassing `AlphaZeroConfig` from `alphazero/config.py`.
 3. Register the game and network in `<game>/__init__.py` via `configure_module`, then add `trainer.py` (reusing `alphazero/trainer.py`) and `stdio_play.py` (reusing `run_stdio_game` from `alphazero/stdio_play.py`).
 4. Add `"<game>*"` to `[tool.setuptools.packages.find]` in `pyproject.toml`.
