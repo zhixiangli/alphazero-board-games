@@ -52,9 +52,8 @@ class MCTS:
             self.args.dirichlet_alpha * numpy.ones(len(priors))
         )
         self.prior_probability[state] = (
-            (1.0 - self.args.dirichlet_epsilon) * priors
-            + self.args.dirichlet_epsilon * dirichlet_noise
-        )
+            1.0 - self.args.dirichlet_epsilon
+        ) * priors + self.args.dirichlet_epsilon * dirichlet_noise
 
     def search(self, board, player):
         state = self._state_key(board, player)

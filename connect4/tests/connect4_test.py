@@ -105,9 +105,11 @@ def test_configure_module_registers_connect4_nnet():
 
 @pytest.mark.integration
 def test_trainer_main_wires_cli_config():
-    with patch("connect4.trainer.run_training") as mock_run, patch(
-        "connect4.trainer.setup_logging"
-    ), patch("sys.argv", ["trainer", "-rows", "6", "-columns", "7"]):
+    with (
+        patch("connect4.trainer.run_training") as mock_run,
+        patch("connect4.trainer.setup_logging"),
+        patch("sys.argv", ["trainer", "-rows", "6", "-columns", "7"]),
+    ):
         from connect4.trainer import main
 
         main()

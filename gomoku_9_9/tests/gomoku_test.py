@@ -49,12 +49,17 @@ def test_next_state_appends_moves_in_sgf_order(gomoku9_game):
 @pytest.mark.unit
 def test_terminal_contract_for_win_draw_and_non_terminal(gomoku9_game):
     full_black = ";".join(
-        ChessType.BLACK + gomoku9_game.hex_action(i) for i in range(gomoku9_game.rows * gomoku9_game.columns)
+        ChessType.BLACK + gomoku9_game.hex_action(i)
+        for i in range(gomoku9_game.rows * gomoku9_game.columns)
     )
-    assert gomoku9_game.is_terminal_state(full_black, 0, ChessType.BLACK) == ChessType.BLACK
+    assert (
+        gomoku9_game.is_terminal_state(full_black, 0, ChessType.BLACK)
+        == ChessType.BLACK
+    )
 
     full_white = ";".join(
-        ChessType.WHITE + gomoku9_game.hex_action(i) for i in range(gomoku9_game.rows * gomoku9_game.columns)
+        ChessType.WHITE + gomoku9_game.hex_action(i)
+        for i in range(gomoku9_game.rows * gomoku9_game.columns)
     )
     assert gomoku9_game.is_terminal_state(full_white, 0, ChessType.BLACK) == Game.DRAW
 
@@ -64,7 +69,8 @@ def test_terminal_contract_for_win_draw_and_non_terminal(gomoku9_game):
 @pytest.mark.unit
 def test_available_actions_returns_unoccupied_cells(gomoku9_game):
     board = ";".join(
-        ChessType.BLACK + gomoku9_game.hex_action(i) for i in range(0, gomoku9_game.rows * gomoku9_game.columns, 2)
+        ChessType.BLACK + gomoku9_game.hex_action(i)
+        for i in range(0, gomoku9_game.rows * gomoku9_game.columns, 2)
     )
     expected = [i for i in range(1, gomoku9_game.rows * gomoku9_game.columns, 2)]
     assert gomoku9_game.available_actions(board) == expected
@@ -157,7 +163,9 @@ def test_checkpoint_round_trip(gomoku9_nnet, tmp_path):
     gomoku9_nnet.save_checkpoint(prefix)
 
     files = glob.glob(prefix + "*.pt")
-    assert len(files) == 1, "Expected exactly one checkpoint file for deterministic loading"
+    assert len(files) == 1, (
+        "Expected exactly one checkpoint file for deterministic loading"
+    )
 
     gomoku9_nnet.load_checkpoint(prefix)
 
@@ -172,10 +180,7 @@ def test_train_logs_epoch_progress(gomoku9_game, make_args, caplog):
     args = make_args(rows=3, columns=3, n_in_row=2, batch_size=4, epochs=2)
     nnet = AlphaZeroNNet(gomoku9_game, args)
 
-    data = [
-        (numpy.zeros((3, 3, 2)), numpy.ones(9) / 9, 1.0)
-        for _ in range(8)
-    ]
+    data = [(numpy.zeros((3, 3, 2)), numpy.ones(9) / 9, 1.0) for _ in range(8)]
 
     with caplog.at_level(logging.INFO):
         nnet.train(data)
