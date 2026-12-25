@@ -27,9 +27,6 @@ class Game:
     -----------------------------------------------------
     * ``action_space_size`` – derivable from board dimensions already present
       in the config (``rows * columns``).  Use config directly.
-    * ``next_player(player)`` – only used internally by game implementations
-      inside ``next_state`` and ``get_canonical_form``.  Not part of the
-      framework contract; kept as a private helper in each game.
     * ``compute_reward`` – was identical across every implementation.  Now a
       concrete default method using the ``DRAW`` sentinel.
     """
@@ -48,6 +45,10 @@ class Game:
 
     def get_initial_state(self):
         """Return the starting ``(board, player)`` tuple."""
+        raise NotImplementedError()
+
+    def next_player(self, player):
+        """Return the player identifier that moves after *player*."""
         raise NotImplementedError()
 
     def next_state(self, board, action, player):
