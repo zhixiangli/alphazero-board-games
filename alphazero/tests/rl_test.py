@@ -320,5 +320,67 @@ class TestRLSamplePool(unittest.TestCase):
         os.rmdir(tmpdir)
 
 
+class TestRLStart(unittest.TestCase):
+    def _make_rl(self, tmpdir):
+        args = dotdict(
+            {
+                "rows": 1,
+                "columns": 2,
+                "temp_step": 0,
+                "dirichlet_alpha": 0.3,
+                "dirichlet_epsilon": 0.25,
+                "batch_size": 2,
+                "train_interval": 2,
+                "max_sample_pool_size": 10,
+                "save_checkpoint_path": os.path.join(tmpdir, "model"),
+                "sample_pool_file": os.path.join(tmpdir, "samples.pkl"),
+            }
+        )
+
+        class _AugmentingStubGame(_StubGame):
+            def augment_samples(self, samples):
+                return samples
+
+        class _StubNNet:
+            def __init__(self):
+                self.trained = 0
+                self.saved = []
+
+            def train(self, data):
+                self.trained += 1
+
+            def save_checkpoint(self, path):
+                self.saved.append(path)
+
+        nnet = _StubNNet()
+        rl = RL(nnet=nnet, game=_AugmentingStubGame(), args=args)
+        return rl, nnet
+
+    def test_start_stops_after_max_iterations_and_flushes_persistence(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            rl, nnet = self._make_rl(tmpdir)
+            with patch("alphazero.rl.MCTS", _StubMCTS):
+                rl.start(max_iterations=2)
+            self.assertEqual(len(rl.sample_pool), 2)
+            self.assertEqual(nnet.trained, 1)
+            self.assertEqual(len(nnet.saved), 1)
+            self.assertIsNone(rl._persistence_thread)
+            self.assertEqual(len(rl.read_sample_pool()), 2)
+
+    def test_start_zero_iterations_is_noop(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            rl, nnet = self._make_rl(tmpdir)
+            with patch("alphazero.rl.MCTS", _StubMCTS):
+                rl.start(max_iterations=0)
+            self.assertEqual(len(rl.sample_pool), 0)
+            self.assertEqual(nnet.trained, 0)
+
+    def test_start_rejects_negative_max_iterations(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            rl, _ = self._make_rl(tmpdir)
+            with self.assertRaises(ValueError):
+                rl.start(max_iterations=-1)
+
+
 if __name__ == "__main__":
     unittest.main()

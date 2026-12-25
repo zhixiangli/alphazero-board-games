@@ -31,7 +31,17 @@ def _parse_conv_kernel(value):
     return kernel
 
 
-def setup_logging(logpath, console=False):
+def _parse_non_negative_int(value):
+    try:
+        parsed = int(value)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError("must be an integer") from e
+    if parsed < 0:
+        raise argparse.ArgumentTypeError("must be a non-negative integer")
+    return parsed
+
+
+def setup_logging(logpath, console=True):
     """Configure the root logger with file and optional console handlers."""
     formatter = logging.Formatter(
         "%(asctime)s - %(filename)s:%(lineno)s - %(levelname)s - %(message)s"
@@ -64,6 +74,33 @@ def setup_logging(logpath, console=False):
         root_logger.addHandler(console_handler)
 
 
+def add_trainer_args(parser, default_logpath):
+    """Register common CLI flags shared by all game trainers."""
+    parser.add_argument(
+        "-logpath",
+        "--logpath",
+        "--log-path",
+        dest="logpath",
+        default=default_logpath,
+        help="Path to the training log file (default: %(default)s).",
+    )
+    parser.add_argument(
+        "-q",
+        "--quiet",
+        action="store_true",
+        help="Disable logging to stdout while keeping the log file handler.",
+    )
+    parser.add_argument(
+        "-max_iterations",
+        "--max_iterations",
+        "--max-iterations",
+        dest="max_iterations",
+        type=_parse_non_negative_int,
+        default=None,
+        help="Stop after this many self-play iterations (default: run until interrupted).",
+    )
+
+
 def add_config_args(parser, config_class):
     """Auto-register CLI arguments for every field of a config dataclass.
 
@@ -77,7 +114,7 @@ def add_config_args(parser, config_class):
             the CLI arguments (e.g. :class:`GomokuConfig`).
     """
     for f in fields(config_class):
-        kwargs = {}
+        kwargs = {"dest": f.name}
         if f.default is not MISSING:
             kwargs["default"] = f.default
         elif f.default_factory is not MISSING:
@@ -86,7 +123,10 @@ def add_config_args(parser, config_class):
             kwargs["type"] = _parse_conv_kernel
         elif f.type in _ARGPARSE_TYPES:
             kwargs["type"] = f.type
-        parser.add_argument(f"-{f.name}", **kwargs)
+        flags = [f"-{f.name}", f"--{f.name}"]
+        if "_" in f.name:
+            flags.append(f"--{f.name.replace('_', '-')}")
+        parser.add_argument(*flags, **kwargs)
 
 
 def build_config_from_args(config_class, cli_args):
@@ -109,7 +149,7 @@ def build_config_from_args(config_class, cli_args):
     return config_class(**kwargs)
 
 
-def run_training(module, game_class, config):
+def run_training(module, game_class, config, max_iterations=None):
     """Create a trainer via the DI module, load checkpoint, and start training.
 
     This is the standard training entry-point shared by all games.
@@ -117,4 +157,4 @@ def run_training(module, game_class, config):
     logging.info(config)
     trainer = module.create_trainer(game_class, config)
     trainer.nnet.load_checkpoint(config.save_checkpoint_path)
-    trainer.start()
+    trainer.start(max_iterations=max_iterations)

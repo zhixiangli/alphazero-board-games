@@ -73,8 +73,13 @@ class RL:
             )
             board, player = next_board, next_player
 
-    def start(self):
-        for i in itertools.count():
+    def start(self, max_iterations=None):
+        if max_iterations is not None and max_iterations < 0:
+            raise ValueError("max_iterations must be non-negative")
+        iterations = (
+            itertools.count() if max_iterations is None else range(max_iterations)
+        )
+        for i in iterations:
             logging.info("iteration %d:", i)
             samples = self.play_against_itself()
             augmented_data = self.game.augment_samples(samples)
@@ -91,6 +96,7 @@ class RL:
                 self.nnet.train(random.sample(self.sample_pool, self.args.batch_size))
                 self.queue_sample_pool_persistence(self.sample_pool)
                 self.nnet.save_checkpoint(self.args.save_checkpoint_path)
+        self.wait_for_persistence()
 
     def persist_sample_pool(self, samples):
         """Synchronously persist *samples* for callers that need durability now."""
