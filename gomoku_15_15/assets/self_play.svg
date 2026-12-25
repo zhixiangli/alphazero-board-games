@@ -60,36 +60,36 @@
 <text x="25" y="734.57" text-anchor="middle" font-size="18" fill="#3a2a16">13</text>
 <text x="25" y="790.29" text-anchor="middle" font-size="18" fill="#3a2a16">14</text>
 <text x="25" y="846.00" text-anchor="middle" font-size="18" fill="#3a2a16">15</text>
-<circle cx="450.00" cy="450.00" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="0.00s" fill="freeze"/></circle>
-<circle cx="505.71" cy="394.29" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="0.70s" fill="freeze"/></circle>
-<circle cx="394.29" cy="505.71" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="1.40s" fill="freeze"/></circle>
-<circle cx="394.29" cy="450.00" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="2.10s" fill="freeze"/></circle>
-<circle cx="450.00" cy="561.43" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="2.80s" fill="freeze"/></circle>
-<circle cx="450.00" cy="505.71" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="3.50s" fill="freeze"/></circle>
-<circle cx="505.71" cy="617.14" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="4.20s" fill="freeze"/></circle>
-<circle cx="561.43" cy="672.86" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="4.90s" fill="freeze"/></circle>
-<circle cx="338.57" cy="450.00" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="5.60s" fill="freeze"/></circle>
-<circle cx="282.86" cy="394.29" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="6.30s" fill="freeze"/></circle>
-<circle cx="505.71" cy="561.43" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="7.00s" fill="freeze"/></circle>
-<circle cx="505.71" cy="505.71" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="7.70s" fill="freeze"/></circle>
-<circle cx="338.57" cy="561.43" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="8.40s" fill="freeze"/></circle>
-<circle cx="394.29" cy="561.43" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="9.10s" fill="freeze"/></circle>
-<circle cx="282.86" cy="617.14" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="9.80s" fill="freeze"/></circle>
-<circle cx="227.14" cy="672.86" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="10.50s" fill="freeze"/></circle>
-<circle cx="282.86" cy="505.71" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="11.20s" fill="freeze"/></circle>
-<circle cx="394.29" cy="617.14" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="11.90s" fill="freeze"/></circle>
-<circle cx="338.57" cy="505.71" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="12.60s" fill="freeze"/></circle>
-<circle cx="338.57" cy="617.14" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="13.30s" fill="freeze"/></circle>
-<circle cx="282.86" cy="672.86" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="14.00s" fill="freeze"/></circle>
-<circle cx="282.86" cy="561.43" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="14.70s" fill="freeze"/></circle>
-<circle cx="227.14" cy="561.43" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="15.40s" fill="freeze"/></circle>
-<circle cx="394.29" cy="394.29" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="16.10s" fill="freeze"/></circle>
-<circle cx="171.43" cy="505.71" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="16.80s" fill="freeze"/></circle>
-<circle cx="227.14" cy="505.71" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="17.50s" fill="freeze"/></circle>
-<circle cx="115.71" cy="450.00" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="18.20s" fill="freeze"/></circle>
-<circle cx="60.00" cy="394.29" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="18.90s" fill="freeze"/></circle>
-<circle cx="338.57" cy="672.86" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="19.60s" fill="freeze"/></circle>
-<text x="450.00" y="930" text-anchor="middle" font-size="24" fill="#2b1d0e">Winner: Black</text>
+<circle cx="450.00" cy="450.00" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="0.00s;loop.end+0.00s" end="loop.end" fill="remove"/></circle>
+<circle cx="505.71" cy="394.29" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="0.70s;loop.end+0.70s" end="loop.end" fill="remove"/></circle>
+<circle cx="394.29" cy="505.71" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="1.40s;loop.end+1.40s" end="loop.end" fill="remove"/></circle>
+<circle cx="394.29" cy="450.00" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="2.10s;loop.end+2.10s" end="loop.end" fill="remove"/></circle>
+<circle cx="450.00" cy="561.43" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="2.80s;loop.end+2.80s" end="loop.end" fill="remove"/></circle>
+<circle cx="450.00" cy="505.71" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="3.50s;loop.end+3.50s" end="loop.end" fill="remove"/></circle>
+<circle cx="505.71" cy="617.14" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="4.20s;loop.end+4.20s" end="loop.end" fill="remove"/></circle>
+<circle cx="561.43" cy="672.86" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="4.90s;loop.end+4.90s" end="loop.end" fill="remove"/></circle>
+<circle cx="338.57" cy="450.00" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="5.60s;loop.end+5.60s" end="loop.end" fill="remove"/></circle>
+<circle cx="282.86" cy="394.29" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="6.30s;loop.end+6.30s" end="loop.end" fill="remove"/></circle>
+<circle cx="505.71" cy="561.43" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="7.00s;loop.end+7.00s" end="loop.end" fill="remove"/></circle>
+<circle cx="505.71" cy="505.71" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="7.70s;loop.end+7.70s" end="loop.end" fill="remove"/></circle>
+<circle cx="338.57" cy="561.43" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="8.40s;loop.end+8.40s" end="loop.end" fill="remove"/></circle>
+<circle cx="394.29" cy="561.43" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="9.10s;loop.end+9.10s" end="loop.end" fill="remove"/></circle>
+<circle cx="282.86" cy="617.14" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="9.80s;loop.end+9.80s" end="loop.end" fill="remove"/></circle>
+<circle cx="227.14" cy="672.86" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="10.50s;loop.end+10.50s" end="loop.end" fill="remove"/></circle>
+<circle cx="282.86" cy="505.71" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="11.20s;loop.end+11.20s" end="loop.end" fill="remove"/></circle>
+<circle cx="394.29" cy="617.14" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="11.90s;loop.end+11.90s" end="loop.end" fill="remove"/></circle>
+<circle cx="338.57" cy="505.71" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="12.60s;loop.end+12.60s" end="loop.end" fill="remove"/></circle>
+<circle cx="338.57" cy="617.14" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="13.30s;loop.end+13.30s" end="loop.end" fill="remove"/></circle>
+<circle cx="282.86" cy="672.86" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="14.00s;loop.end+14.00s" end="loop.end" fill="remove"/></circle>
+<circle cx="282.86" cy="561.43" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="14.70s;loop.end+14.70s" end="loop.end" fill="remove"/></circle>
+<circle cx="227.14" cy="561.43" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="15.40s;loop.end+15.40s" end="loop.end" fill="remove"/></circle>
+<circle cx="394.29" cy="394.29" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="16.10s;loop.end+16.10s" end="loop.end" fill="remove"/></circle>
+<circle cx="171.43" cy="505.71" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="16.80s;loop.end+16.80s" end="loop.end" fill="remove"/></circle>
+<circle cx="227.14" cy="505.71" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="17.50s;loop.end+17.50s" end="loop.end" fill="remove"/></circle>
+<circle cx="115.71" cy="450.00" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="18.20s;loop.end+18.20s" end="loop.end" fill="remove"/></circle>
+<circle cx="60.00" cy="394.29" r="21.17" fill="#f2f2f2" stroke="#666" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="18.90s;loop.end+18.90s" end="loop.end" fill="remove"/></circle>
+<circle cx="338.57" cy="672.86" r="21.17" fill="#111" stroke="#000" stroke-width="1.2" visibility="hidden"><set attributeName="visibility" to="visible" begin="19.60s;loop.end+19.60s" end="loop.end" fill="remove"/></circle>
+<text x="450.00" y="930" text-anchor="middle" font-size="24" fill="#2b1d0e" visibility="hidden">Winner: Black<set attributeName="visibility" to="visible" begin="19.60s;loop.end+19.60s" end="loop.end" fill="remove"/></text>
 <text x="450.00" y="958" text-anchor="middle" font-size="14" fill="#2b1d0e">B: H8  |  W: I7  |  B: G9  |  W: G8  |  B: H10  |  W: H9  |  B: I11  |  W: J12  |  B: F8  |  W: E7  |  ...</text>
-<animate attributeName="opacity" values="1;1" dur="22.30s" repeatCount="indefinite"/>
+<animate id="loop" attributeName="opacity" values="1;1" begin="0s;loop.end" dur="22.30s"/>
 </svg>
