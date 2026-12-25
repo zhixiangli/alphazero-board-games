@@ -1,0 +1,32 @@
+# AlphaZero Board Games
+
+> Apache-2.0 PyTorch AlphaZero implementation (~1,000 LOC in `alphazero/`) for Connect4, Gomoku 9x9, and Gomoku 15x15, with pretrained checkpoints and an in-browser ONNX Runtime Web demo.
+
+## Links
+
+- Live browser demo: https://zhixiangli.github.io/alphazero-board-games/
+- GitHub repository: https://github.com/zhixiangli/alphazero-board-games
+- README (English): https://github.com/zhixiangli/alphazero-board-games/blob/master/README.md
+- README (Chinese): https://github.com/zhixiangli/alphazero-board-games/blob/master/README_zh.md
+- Contributing guide: https://github.com/zhixiangli/alphazero-board-games/blob/master/CONTRIBUTING.md
+- License (Apache-2.0): https://github.com/zhixiangli/alphazero-board-games/blob/master/LICENSE
+- Companion arena (gomoku-battle): https://github.com/zhixiangli/gomoku-battle
+
+## Browser demo presets
+
+All three models are exported from the repository's PyTorch `.pt` checkpoints with `scripts/export_onnx.py` and run locally in WebAssembly via ONNX Runtime Web (no backend server):
+
+- `connect4`: 6x7 gravity grid, 4 in a row, 4-block ResNet (64 channels)
+- `gomoku_9_9`: 9x9 board, freestyle 5+ in a row, 4-block ResNet (64 channels)
+- `gomoku_15_15`: 15x15 board, freestyle 5+ in a row, 6-block ResNet (64 channels)
+
+## Local usage
+
+```bash
+git clone --depth 1 https://github.com/zhixiangli/alphazero-board-games.git
+cd alphazero-board-games
+uv sync
+uv run python -m connect4.stdio_play
+uv run python -m gomoku_9_9.stdio_play
+uv run python -m gomoku_15_15.stdio_play
+```
