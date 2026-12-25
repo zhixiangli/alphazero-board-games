@@ -5,7 +5,10 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import time
+import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
 from pathlib import Path
 
 import numpy as np
@@ -229,3 +232,138 @@ def test_verify_parity_detects_mismatched_weights(
             seed=1,
             atol=1e-4,
         )
+
+
+SITE_URL = "https://zhixiangli.github.io/alphazero-board-games/"
+OG_IMAGE_URL = "https://zhixiangli.github.io/alphazero-board-games/og.png"
+REPO_URL = "https://github.com/zhixiangli/alphazero-board-games"
+WEB_DIR = REPO_ROOT / "web"
+
+
+class _HeadMetaParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self._in_title = False
+        self._in_ld = False
+        self.title_parts: list[str] = []
+        self.metas: dict[str, str] = {}
+        self.links: list[dict[str, str]] = []
+        self.json_ld_blocks: list[str] = []
+        self._ld_buf: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        t = tag.lower()
+        if t == "title":
+            self._in_title = True
+        elif t == "meta":
+            key = attr_map.get("name") or attr_map.get("property")
+            if key and "content" in attr_map:
+                self.metas[key.lower()] = attr_map["content"]
+        elif t == "link":
+            self.links.append(attr_map)
+        elif (
+            t == "script" and attr_map.get("type", "").lower() == "application/ld+json"
+        ):
+            self._in_ld = True
+            self._ld_buf = []
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        if t == "title":
+            self._in_title = False
+        elif t == "script" and self._in_ld:
+            self._in_ld = False
+            self.json_ld_blocks.append("".join(self._ld_buf))
+
+    def handle_data(self, data: str) -> None:
+        if self._in_title:
+            self.title_parts.append(data)
+        elif self._in_ld:
+            self._ld_buf.append(data)
+
+
+@pytest.mark.unit
+def test_web_index_seo_geo_and_json_ld() -> None:
+    index_path = WEB_DIR / "index.html"
+    assert index_path.is_file()
+    parser = _HeadMetaParser()
+    parser.feed(index_path.read_text(encoding="utf-8"))
+
+    title = "".join(parser.title_parts).strip()
+    assert 0 < len(title) <= 60, f"title length {len(title)} exceeds 60: {title!r}"
+
+    description = parser.metas.get("description", "").strip()
+    assert 0 < len(description) <= 155, (
+        f"description length {len(description)} exceeds 155: {description!r}"
+    )
+
+    canonicals = [
+        link.get("href") for link in parser.links if link.get("rel") == "canonical"
+    ]
+    assert canonicals == [SITE_URL]
+
+    assert parser.metas.get("og:title") == title
+    assert parser.metas.get("og:description") == description
+    assert parser.metas.get("og:image") == OG_IMAGE_URL
+    assert parser.metas.get("og:url") == SITE_URL
+    assert parser.metas.get("og:type") == "website"
+
+    assert parser.metas.get("twitter:card") == "summary_large_image"
+    assert parser.metas.get("twitter:title") == title
+    assert parser.metas.get("twitter:description") == description
+    assert parser.metas.get("twitter:image") == OG_IMAGE_URL
+
+    assert len(parser.json_ld_blocks) >= 1
+    entities: list[dict] = []
+    for block in parser.json_ld_blocks:
+        parsed = json.loads(block)
+        if isinstance(parsed, dict) and "@graph" in parsed:
+            entities.extend(parsed["@graph"])
+        elif isinstance(parsed, list):
+            entities.extend(parsed)
+        else:
+            entities.append(parsed)
+
+    by_type = {entity.get("@type"): entity for entity in entities}
+    for required_type in ("SoftwareSourceCode", "WebApplication"):
+        assert required_type in by_type, f"missing JSON-LD {required_type}"
+        entity = by_type[required_type]
+        assert entity.get("license")
+        assert entity.get("programmingLanguage")
+        assert entity.get("codeRepository") == REPO_URL
+        assert entity.get("author", {}).get("name") == "Zhixiang Li"
+
+
+@pytest.mark.unit
+def test_web_crawl_and_llms_files() -> None:
+    robots = (WEB_DIR / "robots.txt").read_text(encoding="utf-8")
+    assert "User-agent: *" in robots
+    assert "Allow: /" in robots
+    assert f"Sitemap: {SITE_URL}sitemap.xml" in robots
+
+    sitemap_root = ET.fromstring((WEB_DIR / "sitemap.xml").read_text(encoding="utf-8"))
+    locs = [
+        el.text.strip()
+        for el in sitemap_root.iter()
+        if el.tag.endswith("loc") and el.text
+    ]
+    assert SITE_URL in locs
+
+    llms = (WEB_DIR / "llms.txt").read_text(encoding="utf-8")
+    assert llms.startswith("# AlphaZero Board Games")
+    assert SITE_URL in llms
+    assert REPO_URL in llms
+    assert "Apache-2.0" in llms
+
+
+@pytest.mark.unit
+def test_web_og_svg_is_valid_1280x640_text_svg() -> None:
+    svg_text = (WEB_DIR / "og.svg").read_text(encoding="utf-8")
+    assert "data:image/" not in svg_text.lower()
+    assert not re.search(r"<script\b", svg_text, re.IGNORECASE)
+    root = ET.fromstring(svg_text)
+    assert root.tag.endswith("svg")
+    assert root.attrib.get("width") == "1280"
+    assert root.attrib.get("height") == "640"
+    assert root.attrib.get("viewBox") == "0 0 1280 640"
