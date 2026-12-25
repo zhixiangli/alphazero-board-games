@@ -130,10 +130,16 @@ class TestRLMoveSelection(unittest.TestCase):
         game = _StubGame()
         rl = RL(nnet=None, game=game, args=args)
 
-        with patch("alphazero.rl.MCTS", _StubMCTS), patch(
-            "numpy.random.dirichlet", side_effect=AssertionError("dirichlet should not be called")
-        ), patch(
-            "numpy.random.choice", side_effect=AssertionError("choice should not be called")
+        with (
+            patch("alphazero.rl.MCTS", _StubMCTS),
+            patch(
+                "numpy.random.dirichlet",
+                side_effect=AssertionError("dirichlet should not be called"),
+            ),
+            patch(
+                "numpy.random.choice",
+                side_effect=AssertionError("choice should not be called"),
+            ),
         ):
             rl.play_against_itself()
 
@@ -148,20 +154,22 @@ class TestRLMoveSelection(unittest.TestCase):
                 "dirichlet_alpha": 0.3,
                 "dirichlet_epsilon": 0.25,
                 "max_sample_pool_size": 10,
-                "sample_pool_file": os.path.join(tempfile.gettempdir(), "rl_stub_noise.pkl"),
+                "sample_pool_file": os.path.join(
+                    tempfile.gettempdir(), "rl_stub_noise.pkl"
+                ),
             }
         )
         game = _StubGame()
         rl = RL(nnet=None, game=game, args=args)
         mcts = _TrackingStubMCTS(nnet=None, game=game, args=args)
 
-        with patch("alphazero.rl.MCTS", return_value=mcts), patch(
-            "numpy.random.choice", return_value=0
+        with (
+            patch("alphazero.rl.MCTS", return_value=mcts),
+            patch("numpy.random.choice", return_value=0),
         ):
             rl.play_against_itself()
 
         self.assertEqual(mcts.calls, [True])
-
 
 
 class TestRLSamplePool(unittest.TestCase):
