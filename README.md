@@ -70,8 +70,10 @@ gomoku_15_15/               15×15 Gomoku preset, trainer, stdio player, and pre
 connect4/                   Connect4 preset, trainer, stdio player, and pretrained checkpoint
 tictactoe/                  3×3 Tic-Tac-Toe smoke-test and template preset (no committed checkpoint)
 scripts/eval.py             Baseline evaluator against Random and rollout-based Pure MCTS
+scripts/bench_comparison.py Reproducible head-to-head benchmark against pinned external Gomoku checkpoints
 notebooks/quickstart.ipynb  Colab-ready CPU walkthrough (train, strip weights, evaluate, inspect MCTS)
 docs/add-a-game.md          Guide and architecture diagram for adding a new game
+docs/comparison-benchmark.md Full Gomoku comparison methodology, pinned hashes, tables, and caveats
 ```
 
 Gomoku (9×9, 15×15) and Connect4 each ship with a pretrained `.pt` checkpoint in their `data/` directory.
@@ -159,11 +161,36 @@ uv run pytest
 | [foersterrobert/AlphaZeroFromScratch](https://github.com/foersterrobert/AlphaZeroFromScratch) | None specified | PyTorch, Jupyter notebooks (2023) | TicTacToe, ConnectFour | Yes (TicTacToe, ConnectFour `.pt`) | 10 sequential tutorial notebooks (not a packaged library) |
 | [michaelnny/alpha_zero](https://github.com/michaelnny/alpha_zero) | MIT | PyTorch 2.0, Gym 0.25, Python 3.10 target (2023–2024) | Go, freestyle Gomoku | Yes (Go 9×9, Gomoku 13×13 `.ckpt`) | Larger multi-module pipeline (MCTS v1/v2, rating, SGF evaluation) |
 
+### Pretrained Gomoku strength
+
+Paired, color-swapped freestyle (`>= 5`) head-to-head results across the three repositories that ship pretrained Gomoku checkpoints (matched 400 MCTS simulations per move using each repo's native input encoding and PUCT constants; larger boards masked to the smaller arena):
+
+| Rank | Repository (checkpoint) | Native board | Matched 400-sim H2H vs this repo | Equal-CPU-time proxy |
+|---:|---|---|---|---|
+| **1** | `alphazero-board-games` (`15×15` / `9×9`) | **15×15**, **9×9** | — *(only repo shipping 15×15 & 9×9 weights)* | — |
+| **2** | [michaelnny/alpha_zero](https://github.com/michaelnny/alpha_zero) (`training_steps_219000.ckpt`) | 13×13 | Lost **3–2–23** vs `15×15` centered (`14.3%`, `p = 0.00098`); lost **10–2–16** corner-aligned (`39.3%`, `p = 0.34`) | Lost **4–2–22** vs `15×15` (`600` vs `400` sims, `p = 0.012`) |
+| **3** | [junxiaosong/AlphaZero_Gomoku](https://github.com/junxiaosong/AlphaZero_Gomoku) (`best_policy_8_8_5.model`) | 8×8 | Lost **11–54–35** vs `9×9` (`38.0%`, `p = 0.00075`); **14–25–17** vs `15×15` (`47.3%`, `p = 1.0`) | Lost **17–39–24** vs `9×9` (`1000` vs `400` sims, `699` vs `698 ms/mv`, `p = 0.44`) |
+| — | [suragnair/alpha-zero-general](https://github.com/suragnair/alpha-zero-general) | 15×15 code | N/A (no pretrained Gobang weights shipped) | — |
+| — | [foersterrobert/AlphaZeroFromScratch](https://github.com/foersterrobert/AlphaZeroFromScratch) | None | N/A (no Gomoku/Gobang implementation) | — |
+
+Key caveats (full tables, pinned commit SHAs, SHA-256 digests, and checkpoint checks in [docs/comparison-benchmark.md](docs/comparison-benchmark.md)):
+
+- **Embedded board sizes & `15×15` outer-ring weakness:** Shipped checkpoints have fixed, non-matching board sizes, so H2H masks the larger board down to the smaller arena (within this repo, `az_9x9` beats embedded `az_15x15` `16–7–1` on 9×9). Because `az_15x15` (`padding=1`) has weak edge defense on its raw outer ring (`row/col 0, 14`), we report both centered `[1:14, 1:14]` (shields that ring) and corner-aligned `[0:13, 0:13]` (exposes two raw edges; `az_15x15` still won `16–2–10` with `0` losses on those raw edges).
+- **Equal-time & repo-default settings:** The runner uses single-leaf PUCT (`num_parallel=1`), so we include equal-CPU-time proxies (`600` sequential sims for `michaelnny` to cover its ~1.38× `batch=8` CPU speedup; `1,000` sims for `junxiaosong`'s smaller CNN). At repo-default sims (`900` vs `400`, not equal-budget), `az_15x15` beat `michaelnny_219k` `17–0–3` (`85.0%`, `p = 0.039`).
+- **Shipped checkpoints, not algorithm efficiency:** Rankings reflect each repo's pretrained weights rather than equal-compute retraining from scratch.
+
+Reproduce locally (downloads and SHA-256-verifies upstream checkpoints into `/tmp/alphazero-bench-cache`):
+
+```bash
+uv run python scripts/bench_comparison.py --preset full
+```
+
 ## When NOT to use / Limitations
 
 - **CPU-only currently:** Training and inference run on CPU only; CUDA and MPS support are not implemented yet.
 - **No batched MCTS leaf evaluation yet:** Simulations evaluate one leaf node at a time, limiting throughput on larger boards.
-- **No Elo rating ladder yet:** The table above reports win rates against Random and low-simulation Pure MCTS, not Elo ratings against strong external engines.
+- **Outer-ring edge-tactic weakness in `gomoku_15_15`:** The bundled 15×15 checkpoint (`padding=1`) can miss tactical blocks directly on `row/col 0` or `14`.
+- **No external-engine Elo ladder yet:** Benchmarks cover Random, Pure MCTS, and sibling AlphaZero repos ([docs/comparison-benchmark.md](docs/comparison-benchmark.md)), not Elo ratings against specialized C++ engines such as Rapfi or Gomocup entrants.
 - **No GUI or browser demo yet:** Interactive play is terminal ASCII only.
 
 ## FAQ
