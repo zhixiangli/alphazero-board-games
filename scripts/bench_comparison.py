@@ -147,7 +147,6 @@ def ensure_checkpoint(
 ) -> Path:
     """Return verified local path for upstream checkpoint *key*."""
     spec = UPSTREAM_CHECKPOINTS[key]
-    cache_dir.mkdir(parents=True, exist_ok=True)
     target = cache_dir / spec.filename
     if target.is_file():
         verify_sha256(target, spec.sha256)
@@ -156,6 +155,7 @@ def ensure_checkpoint(
         raise FileNotFoundError(
             f"Cached checkpoint missing under --no-download: {target}"
         )
+    cache_dir.mkdir(parents=True, exist_ok=True)
     tmp = cache_dir / f".{spec.filename}.{os.getpid()}.tmp"
     try:
         fetcher(spec.url, str(tmp))
@@ -1096,13 +1096,17 @@ def run_h2h_suite(
     allow_download: bool,
 ) -> list[dict]:
     """Verify required checkpoints, then run all *specs* across worker processes."""
+    if workers < 1:
+        raise ValueError(f"workers must be >= 1, got {workers}")
     needed = sorted({k for s in specs for k in (s.model_a, s.model_b)})
-    ckpt_strs = {
-        k: str(ensure_checkpoint(k, cache_dir, allow_download))
+    ckpt_paths = {
+        k: ensure_checkpoint(k, cache_dir, allow_download)
         for k in needed
         if k in UPSTREAM_CHECKPOINTS
     }
+    ckpt_strs = {k: str(p) for k, p in ckpt_paths.items()}
     ctx = mp.get_context("spawn")
+    local_models: dict[str, ModelAdapter] = {}
     results: list[dict] = []
     for idx, spec in enumerate(specs):
         openings = make_openings(spec.arena_size, spec.pairs)
@@ -1114,9 +1118,26 @@ def run_h2h_suite(
         ]
         keys = tuple(sorted({spec.model_a, spec.model_b}))
         t0 = time.perf_counter()
-        if workers <= 1:
-            _init_worker(keys, ckpt_strs)
-            rows = [_worker_play(t) for t in tasks]
+        if workers == 1:
+            for k in keys:
+                if k not in local_models:
+                    local_models[k] = _load_model(k, ckpt_paths)
+            rows = [
+                _play_single_h2h(
+                    local_models[spec.model_a],
+                    spec.sims_a,
+                    spec.off_a,
+                    local_models[spec.model_b],
+                    spec.sims_b,
+                    spec.off_b,
+                    spec.arena_size,
+                    op,
+                    color,
+                    seed,
+                    tree_reuse=True,
+                )
+                for _, op, color, seed in tasks
+            ]
         else:
             with ProcessPoolExecutor(
                 max_workers=min(workers, len(tasks)),
@@ -1169,12 +1190,27 @@ def _git_head() -> str:
         return "unknown"
 
 
+def _positive_int(minimum: int):
+    def _parse(value: str) -> int:
+        try:
+            parsed = int(value)
+        except ValueError as e:
+            raise argparse.ArgumentTypeError("must be an integer") from e
+        if parsed < minimum:
+            raise argparse.ArgumentTypeError(f"must be at least {minimum}")
+        return parsed
+
+    return _parse
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Run reproducible paired H2H Gomoku benchmarks vs pinned checkpoints."
     )
     parser.add_argument("--preset", choices=("quick", "full"), default="full")
-    parser.add_argument("--workers", type=int, default=min(28, os.cpu_count() or 1))
+    parser.add_argument(
+        "--workers", type=_positive_int(1), default=min(28, os.cpu_count() or 1)
+    )
     parser.add_argument("--cache-dir", type=Path, default=DEFAULT_CACHE_DIR)
     parser.add_argument("--no-download", action="store_true")
     parser.add_argument("--format", choices=("markdown", "json"), default="markdown")

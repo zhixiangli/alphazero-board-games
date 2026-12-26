@@ -25,7 +25,7 @@ uv run python scripts/bench_comparison.py --preset full --workers 28 --no-downlo
 
 ## Environment & pinned artifacts
 
-- **Run timestamp:** `2026-12-26T00:52:45Z` (script commit `2e5cfe4`)
+- **Run timestamp:** `2026-12-26T00:52:45Z` (produced by script commit `2e5cfe4`; later CLI/cache-hygiene fixes did not change gameplay, search, or adapter logic)
 - **Software:** Python `3.12.14`, PyTorch `2.15.0+cpu`, NumPy `2.4.4`
 - **Hardware:** AMD EPYC 7B13 (`x86_64`, 64 vCPUs, CPU-only, `--workers 28`, 1 thread per worker)
 

@@ -410,3 +410,42 @@ def test_cli_parser_defaults():
     assert args.format == "markdown"
     assert args.cache_dir == bc.DEFAULT_CACHE_DIR
     assert args.no_download is False
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("bad_workers", ["0", "-1"])
+def test_cli_and_runner_reject_nonpositive_workers(bad_workers, tmp_path: Path):
+    with pytest.raises(SystemExit):
+        bc.build_parser().parse_args(["--workers", bad_workers])
+    with pytest.raises(ValueError, match="workers"):
+        bc.run_h2h_suite([], tmp_path, int(bad_workers), allow_download=False)
+
+
+@pytest.mark.unit
+def test_ensure_checkpoint_no_download_does_not_create_cache_dir(tmp_path: Path):
+    missing_dir = tmp_path / "does-not-exist"
+    with pytest.raises(FileNotFoundError):
+        bc.ensure_checkpoint("junxiaosong_m1", missing_dir, allow_download=False)
+    assert not missing_dir.exists()
+
+
+@pytest.mark.unit
+def test_run_h2h_suite_single_worker_reuses_models_without_global_leak(
+    tmp_path: Path, monkeypatch
+):
+    load_counts: dict[str, int] = {}
+
+    def fake_load(key: str, ckpt_paths: dict[str, Path]) -> bc.ModelAdapter:
+        load_counts[key] = load_counts.get(key, 0) + 1
+        return _DummyAdapter(5)
+
+    monkeypatch.setattr(bc, "_load_model", fake_load)
+    bc._WORKER_MODELS.clear()
+    specs = [
+        bc.H2HSpec("s1", "local_a", 2, 0, "local_b", 2, 0, 5, 1),
+        bc.H2HSpec("s2", "local_a", 2, 0, "local_b", 2, 0, 5, 1),
+    ]
+    results = bc.run_h2h_suite(specs, tmp_path, workers=1, allow_download=False)
+    assert len(results) == 2
+    assert load_counts == {"local_a": 1, "local_b": 1}
+    assert bc._WORKER_MODELS == {}

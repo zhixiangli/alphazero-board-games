@@ -168,10 +168,12 @@ Paired, color-swapped freestyle (`>= 5`) head-to-head results across the three r
 | Rank | Repository (checkpoint) | Native board | Matched 400-sim H2H vs this repo | Equal-CPU-time proxy |
 |---:|---|---|---|---|
 | **1** | `alphazero-board-games` (`15×15` / `9×9`) | **15×15**, **9×9** | — *(only repo shipping 15×15 & 9×9 weights)* | — |
-| **2** | [michaelnny/alpha_zero](https://github.com/michaelnny/alpha_zero) (`training_steps_219000.ckpt`) | 13×13 | Lost **3–2–23** vs `15×15` centered (`14.3%`, `p = 0.00098`); lost **10–2–16** corner-aligned (`39.3%`, `p = 0.34`) | Lost **4–2–22** vs `15×15` (`600` vs `400` sims, `p = 0.012`) |
-| **3** | [junxiaosong/AlphaZero_Gomoku](https://github.com/junxiaosong/AlphaZero_Gomoku) (`best_policy_8_8_5.model`) | 8×8 | Lost **11–54–35** vs `9×9` (`38.0%`, `p = 0.00075`); **14–25–17** vs `15×15` (`47.3%`, `p = 1.0`) | Lost **17–39–24** vs `9×9` (`1000` vs `400` sims, `699` vs `698 ms/mv`, `p = 0.44`) |
-| — | [suragnair/alpha-zero-general](https://github.com/suragnair/alpha-zero-general) | 15×15 code | N/A (no pretrained Gobang weights shipped) | — |
-| — | [foersterrobert/AlphaZeroFromScratch](https://github.com/foersterrobert/AlphaZeroFromScratch) | None | N/A (no Gomoku/Gobang implementation) | — |
+| —\* | [michaelnny/alpha_zero](https://github.com/michaelnny/alpha_zero) (`training_steps_219000.ckpt`) | 13×13 | Lost **3–2–23** vs `15×15` centered (`14.3%`, `p = 0.00098`); lost **10–2–16** corner-aligned (`39.3%`, `p = 0.34`) | Lost **4–2–22** vs `15×15` (`600` vs `400` sims, `p = 0.012`) |
+| —\* | [junxiaosong/AlphaZero_Gomoku](https://github.com/junxiaosong/AlphaZero_Gomoku) (`best_policy_8_8_5.model`) | 8×8 | Lost **11–54–35** vs `9×9` (`38.0%`, `p = 0.00075`); **14–25–17** vs `15×15` (`47.3%`, `p = 1.0`) | Lost **17–39–24** vs `9×9` (`1000` vs `400` sims, `699` vs `698 ms/mv`, `p = 0.44`) |
+| N/A | [suragnair/alpha-zero-general](https://github.com/suragnair/alpha-zero-general) | 15×15 code | N/A (no pretrained Gobang weights shipped) | — |
+| N/A | [foersterrobert/AlphaZeroFromScratch](https://github.com/foersterrobert/AlphaZeroFromScratch) | None | N/A (no Gomoku/Gobang implementation) | — |
+
+\*`michaelnny/alpha_zero` (13×13) and `junxiaosong/AlphaZero_Gomoku` (8×8) are not ranked against each other across non-comparable native board sizes (in an embedded 8×8 H2H, `junxiaosong_m1` beat embedded `michaelnny_219k` `13–7–4`, `p = 0.070`).
 
 Key caveats (full tables, pinned commit SHAs, SHA-256 digests, and checkpoint checks in [docs/comparison-benchmark.md](docs/comparison-benchmark.md)):
 
