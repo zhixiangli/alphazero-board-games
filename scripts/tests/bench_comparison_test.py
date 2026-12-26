@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import os
 import pickle
@@ -282,3 +283,129 @@ def test_stats_helpers():
     assert bc.sign_p(5, 5) == 1.0
     assert bc.elo_diff(0.5) == 0.0
     assert bc.elo_diff(0.75) > 190.0
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "board_size,arena_size,offset",
+    [(15, 13, -1), (15, 13, 3), (15, 16, 0), (8, 9, 0)],
+)
+def test_validate_embedding_rejects_out_of_bounds(board_size, arena_size, offset):
+    with pytest.raises(ValueError, match="offset|arena"):
+        bc.validate_embedding(board_size, arena_size, offset)
+
+    bc.validate_embedding(15, 13, 0)
+    bc.validate_embedding(15, 13, 1)
+    bc.validate_embedding(15, 13, 2)
+
+
+@pytest.mark.unit
+def test_play_h2h_pair_swaps_colors_and_applies_offset():
+    ad_a = _DummyAdapter(8)
+    ad_b = _DummyAdapter(5)
+    g1, g2 = bc.play_h2h_pair(ad_a, 2, 1, ad_b, 2, 0, arena_size=5, opening=[], seed=42)
+    assert (g1["a_color"], g2["a_color"]) == (1, -1)
+    for g in (g1, g2):
+        assert g["score_a"] in (0.0, 0.5, 1.0)
+        assert g["winner"] in (-1, 0, 1)
+        assert 9 <= g["plies"] <= 25
+
+
+@pytest.mark.unit
+def test_summarize_match_computes_pairs_and_stats():
+    spec = bc.H2HSpec("sample", "a", 10, 0, "b", 10, 0, 8, 2)
+    rows = [
+        {
+            "score_a": 1.0,
+            "a_color": 1,
+            "winner": 1,
+            "plies": 11,
+            "border_win": False,
+            "raw_edge_a_win": False,
+            "ms_a": 10.0,
+            "ms_b": 20.0,
+        },
+        {
+            "score_a": 1.0,
+            "a_color": -1,
+            "winner": -1,
+            "plies": 13,
+            "border_win": True,
+            "raw_edge_a_win": False,
+            "ms_a": 10.0,
+            "ms_b": 20.0,
+        },
+        {
+            "score_a": 1.0,
+            "a_color": 1,
+            "winner": 1,
+            "plies": 15,
+            "border_win": False,
+            "raw_edge_a_win": False,
+            "ms_a": 10.0,
+            "ms_b": 20.0,
+        },
+        {
+            "score_a": 0.0,
+            "a_color": -1,
+            "winner": 1,
+            "plies": 17,
+            "border_win": True,
+            "raw_edge_a_win": True,
+            "ms_a": 10.0,
+            "ms_b": 20.0,
+        },
+    ]
+    rec = bc.summarize_match(spec, rows, wall_sec=1.2)
+    assert (rec["W"], rec["D"], rec["L"]) == (3, 0, 1)
+    assert (rec["W_black"], rec["W_white"]) == (2, 1)
+    assert rec["pairs_W_D_L"] == [1, 1, 0]
+    assert rec["score_a_pct"] == 75.0
+    assert (rec["border_wins_a"], rec["border_wins_b"]) == (1, 1)
+    assert (rec["raw_edge_a_wins_a"], rec["raw_edge_a_wins_b"]) == (0, 1)
+
+
+@pytest.mark.unit
+def test_format_report_markdown_and_json():
+    spec = bc.H2HSpec("az_vs_mny", "az_15x15", 400, 1, "michaelnny_219k", 400, 0, 13, 1)
+    rows = [
+        {
+            "score_a": 1.0,
+            "a_color": 1,
+            "winner": 1,
+            "plies": 21,
+            "border_win": False,
+            "raw_edge_a_win": False,
+            "ms_a": 100.0,
+            "ms_b": 110.0,
+        },
+        {
+            "score_a": 0.5,
+            "a_color": -1,
+            "winner": 0,
+            "plies": 169,
+            "border_win": False,
+            "raw_edge_a_win": False,
+            "ms_a": 100.0,
+            "ms_b": 110.0,
+        },
+    ]
+    report = {
+        "meta": {"preset": "quick"},
+        "results": [bc.summarize_match(spec, rows, 2.0)],
+    }
+    md = bc.format_report(report, "markdown")
+    assert "| Matchup |" in md
+    assert "az_vs_mny" in md
+    parsed = json.loads(bc.format_report(report, "json"))
+    assert parsed["meta"]["preset"] == "quick"
+    assert len(parsed["results"]) == 1
+
+
+@pytest.mark.unit
+def test_cli_parser_defaults():
+    args = bc.build_parser().parse_args([])
+    assert args.preset == "full"
+    assert args.format == "markdown"
+    assert args.cache_dir == bc.DEFAULT_CACHE_DIR
+    assert args.no_download is False

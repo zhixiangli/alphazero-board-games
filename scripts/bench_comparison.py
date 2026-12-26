@@ -24,17 +24,29 @@ color-swapped freestyle Gomoku (>= 5 in a row) matches.
 
 from __future__ import annotations
 
+import argparse
+from concurrent.futures import ProcessPoolExecutor
+from datetime import datetime, timezone
 import hashlib
+import json
 import math
+import multiprocessing as mp
 import os
 import pickle
+import platform
 import random
+import subprocess
 import sys
+import time
 import urllib.request
 import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(_REPO_ROOT) not in sys.path:
@@ -697,3 +709,546 @@ class PUCTPlayer:
             self.root = self.root.children[chosen]
             self._last_hist_len = base_len + 1
         return chosen
+
+
+@dataclass(frozen=True)
+class H2HSpec:
+    """Configuration for one paired, color-swapped head-to-head series."""
+
+    label: str
+    model_a: str
+    sims_a: int
+    off_a: int
+    model_b: str
+    sims_b: int
+    off_b: int
+    arena_size: int
+    pairs: int
+
+
+H2H_SPECS_QUICK: tuple[H2HSpec, ...] = (
+    H2HSpec("az15_vs_mny219_quick", "az_15x15", 20, 1, "michaelnny_219k", 20, 0, 13, 1),
+    H2HSpec("az9_vs_jxs_m1_quick", "az_9x9", 20, 0, "junxiaosong_m1", 20, 0, 8, 1),
+)
+
+H2H_SPECS_FULL: tuple[H2HSpec, ...] = (
+    H2HSpec(
+        "az15_400_vs_mny219_400_center1",
+        "az_15x15",
+        400,
+        1,
+        "michaelnny_219k",
+        400,
+        0,
+        13,
+        14,
+    ),
+    H2HSpec(
+        "az15_400_vs_mny219_400_corner0",
+        "az_15x15",
+        400,
+        0,
+        "michaelnny_219k",
+        400,
+        0,
+        13,
+        14,
+    ),
+    H2HSpec(
+        "az15_400_vs_mny219_600_center1",
+        "az_15x15",
+        400,
+        1,
+        "michaelnny_219k",
+        600,
+        0,
+        13,
+        14,
+    ),
+    H2HSpec(
+        "az15_900_vs_mny219_400_center1",
+        "az_15x15",
+        900,
+        1,
+        "michaelnny_219k",
+        400,
+        0,
+        13,
+        10,
+    ),
+    H2HSpec("az9_400_vs_jxs_m1_400", "az_9x9", 400, 0, "junxiaosong_m1", 400, 0, 8, 50),
+    H2HSpec(
+        "az9_400_vs_jxs_m1_1000", "az_9x9", 400, 0, "junxiaosong_m1", 1000, 0, 8, 40
+    ),
+    H2HSpec(
+        "az15_400_vs_jxs_m1_400", "az_15x15", 400, 3, "junxiaosong_m1", 400, 0, 8, 28
+    ),
+    H2HSpec("az9_400_vs_jxs_m2_400", "az_9x9", 400, 0, "junxiaosong_m2", 400, 0, 8, 12),
+    H2HSpec(
+        "mny219_400_vs_jxs_m1_400",
+        "michaelnny_219k",
+        400,
+        2,
+        "junxiaosong_m1",
+        400,
+        0,
+        8,
+        12,
+    ),
+    H2HSpec("az15_400_vs_az9_400", "az_15x15", 400, 3, "az_9x9", 400, 0, 9, 12),
+    H2HSpec(
+        "mny_219k_vs_200k_200",
+        "michaelnny_219k",
+        200,
+        0,
+        "michaelnny_200k",
+        200,
+        0,
+        13,
+        10,
+    ),
+    H2HSpec(
+        "mny_219k_vs_170k_200",
+        "michaelnny_219k",
+        200,
+        0,
+        "michaelnny_170k",
+        200,
+        0,
+        13,
+        12,
+    ),
+    H2HSpec(
+        "mny_219k_vs_140k_200",
+        "michaelnny_219k",
+        200,
+        0,
+        "michaelnny_140k",
+        200,
+        0,
+        13,
+        12,
+    ),
+)
+
+
+def validate_embedding(board_size: int, arena_size: int, offset: int) -> None:
+    """Validate that an *arena_size* square fits inside *board_size* at *offset*."""
+    if arena_size < 5 or arena_size > board_size:
+        raise ValueError(f"arena size {arena_size} must be in [5, {board_size}]")
+    if offset < 0 or offset + arena_size > board_size:
+        raise ValueError(
+            f"offset {offset} places {arena_size}x{arena_size} arena outside "
+            f"{board_size}x{board_size} board"
+        )
+
+
+def _embedded_mask(board_size: int, arena_size: int, offset: int) -> np.ndarray | None:
+    if board_size == arena_size:
+        return None
+    m2 = np.zeros((board_size, board_size), dtype=bool)
+    m2[offset : offset + arena_size, offset : offset + arena_size] = True
+    return m2.ravel()
+
+
+def _play_single_h2h(
+    adapter_a: ModelAdapter,
+    sims_a: int,
+    off_a: int,
+    adapter_b: ModelAdapter,
+    sims_b: int,
+    off_b: int,
+    arena_size: int,
+    opening: Sequence[int],
+    a_color: int,
+    seed: int,
+    tree_reuse: bool,
+) -> dict:
+    validate_embedding(adapter_a.board_size, arena_size, off_a)
+    validate_embedding(adapter_b.board_size, arena_size, off_b)
+    pl_a = PUCTPlayer(
+        adapter_a,
+        sims_a,
+        allowed_mask=_embedded_mask(adapter_a.board_size, arena_size, off_a),
+        tree_reuse=tree_reuse,
+        seed=seed * 2,
+    )
+    pl_b = PUCTPlayer(
+        adapter_b,
+        sims_b,
+        allowed_mask=_embedded_mask(adapter_b.board_size, arena_size, off_b),
+        tree_reuse=tree_reuse,
+        seed=seed * 2 + 1,
+    )
+    b_arena = np.zeros(arena_size * arena_size, dtype=np.int8)
+    b_a = np.zeros(adapter_a.board_size**2, dtype=np.int8)
+    b_b = np.zeros(adapter_b.board_size**2, dtype=np.int8)
+    h_a: list[int] = []
+    h_b: list[int] = []
+    to_play = 1
+    plies = 0
+
+    def apply(m_arena: int, player: int) -> None:
+        nonlocal plies
+        r, c = divmod(m_arena, arena_size)
+        b_arena[m_arena] = player
+        ma = (r + off_a) * adapter_a.board_size + (c + off_a)
+        mb = (r + off_b) * adapter_b.board_size + (c + off_b)
+        b_a[ma] = player
+        b_b[mb] = player
+        h_a.append(ma)
+        h_b.append(mb)
+        plies += 1
+
+    for m in opening:
+        if b_arena[m] != 0:
+            raise ValueError(f"Duplicate opening move: {m}")
+        apply(m, to_play)
+        to_play = -to_play
+
+    winner = 0
+    border_win = False
+    raw_edge_a_win = False
+    t_a = t_b = 0.0
+    m_a = m_b = 0
+    while plies < arena_size * arena_size:
+        t0 = time.perf_counter()
+        if to_play == a_color:
+            ma = pl_a.select_action(b_a, h_a, to_play)
+            t_a += time.perf_counter() - t0
+            m_a += 1
+            ra, ca = divmod(ma, adapter_a.board_size)
+            m_arena = (ra - off_a) * arena_size + (ca - off_a)
+        else:
+            mb = pl_b.select_action(b_b, h_b, to_play)
+            t_b += time.perf_counter() - t0
+            m_b += 1
+            rb, cb = divmod(mb, adapter_b.board_size)
+            m_arena = (rb - off_b) * arena_size + (cb - off_b)
+        if not (0 <= m_arena < arena_size * arena_size) or b_arena[m_arena] != 0:
+            raise RuntimeError(f"Illegal arena move {m_arena}")
+        apply(m_arena, to_play)
+        if check_win(b_arena, arena_size, m_arena, to_play):
+            winner = to_play
+            border_win = winning_touches_border(b_arena, arena_size, m_arena, to_play)
+            raw_edge_a_win = winning_touches_border(
+                b_a, adapter_a.board_size, h_a[-1], to_play
+            )
+            break
+        to_play = -to_play
+
+    score_a = 0.5 if winner == 0 else (1.0 if winner == a_color else 0.0)
+    return {
+        "score_a": score_a,
+        "a_color": a_color,
+        "winner": winner,
+        "plies": plies,
+        "border_win": border_win,
+        "raw_edge_a_win": raw_edge_a_win,
+        "ms_a": (t_a * 1000.0 / m_a) if m_a else 0.0,
+        "ms_b": (t_b * 1000.0 / m_b) if m_b else 0.0,
+    }
+
+
+def play_h2h_pair(
+    adapter_a: ModelAdapter,
+    sims_a: int,
+    off_a: int,
+    adapter_b: ModelAdapter,
+    sims_b: int,
+    off_b: int,
+    arena_size: int,
+    opening: Sequence[int],
+    seed: int,
+    *,
+    tree_reuse: bool = True,
+) -> tuple[dict, dict]:
+    """Play one color-swapped pair from *opening* (A as Black, then A as White)."""
+    g1 = _play_single_h2h(
+        adapter_a,
+        sims_a,
+        off_a,
+        adapter_b,
+        sims_b,
+        off_b,
+        arena_size,
+        opening,
+        1,
+        seed * 2,
+        tree_reuse,
+    )
+    g2 = _play_single_h2h(
+        adapter_a,
+        sims_a,
+        off_a,
+        adapter_b,
+        sims_b,
+        off_b,
+        arena_size,
+        opening,
+        -1,
+        seed * 2 + 1,
+        tree_reuse,
+    )
+    return g1, g2
+
+
+def summarize_match(spec: H2HSpec, rows: list[dict], wall_sec: float) -> dict:
+    """Aggregate per-game rows (ordered as B/W pairs) into match statistics."""
+    n_pairs = len(rows) // 2
+    w = sum(1 for r in rows if r["score_a"] == 1.0)
+    d = sum(1 for r in rows if r["score_a"] == 0.5)
+    losses = sum(1 for r in rows if r["score_a"] == 0.0)
+    wb = sum(1 for r in rows if r["a_color"] == 1 and r["score_a"] == 1.0)
+    ww = sum(1 for r in rows if r["a_color"] == -1 and r["score_a"] == 1.0)
+    pair_scores = [
+        rows[2 * i]["score_a"] + rows[2 * i + 1]["score_a"] for i in range(n_pairs)
+    ]
+    pw = sum(1 for s in pair_scores if s > 1.0)
+    pd = sum(1 for s in pair_scores if s == 1.0)
+    pl = sum(1 for s in pair_scores if s < 1.0)
+    mean_p = sum(pair_scores) / len(rows)
+    var = sum((s / 2.0 - mean_p) ** 2 for s in pair_scores) / max(1, n_pairs - 1)
+    se = math.sqrt(var / n_pairs)
+    return {
+        "label": spec.label,
+        "a": spec.model_a,
+        "sims_a": spec.sims_a,
+        "off_a": spec.off_a,
+        "b": spec.model_b,
+        "sims_b": spec.sims_b,
+        "off_b": spec.off_b,
+        "arena": spec.arena_size,
+        "games": len(rows),
+        "W": w,
+        "D": d,
+        "L": losses,
+        "W_black": wb,
+        "W_white": ww,
+        "pairs_W_D_L": [pw, pd, pl],
+        "score_a_pct": round(100.0 * mean_p, 1),
+        "se_pct": round(100.0 * se, 1),
+        "sign_p": sign_p(pw, pl),
+        "elo_diff": round(elo_diff(mean_p), 1),
+        "border_wins_a": sum(
+            1 for r in rows if r["score_a"] == 1.0 and r["border_win"]
+        ),
+        "border_wins_b": sum(
+            1 for r in rows if r["score_a"] == 0.0 and r["border_win"]
+        ),
+        "raw_edge_a_wins_a": sum(
+            1 for r in rows if r["score_a"] == 1.0 and r["raw_edge_a_win"]
+        ),
+        "raw_edge_a_wins_b": sum(
+            1 for r in rows if r["score_a"] == 0.0 and r["raw_edge_a_win"]
+        ),
+        "ms_a": round(sum(r["ms_a"] for r in rows) / len(rows), 1),
+        "ms_b": round(sum(r["ms_b"] for r in rows) / len(rows), 1),
+        "avg_plies": round(sum(r["plies"] for r in rows) / len(rows), 1),
+        "wall_sec": round(wall_sec, 1),
+    }
+
+
+_WORKER_MODELS: dict[str, ModelAdapter] = {}
+
+
+def _load_model(key: str, ckpt_paths: dict[str, Path]) -> ModelAdapter:
+    if key == "az_9x9":
+        return AZBoardGamesAdapter(9)
+    if key == "az_15x15":
+        return AZBoardGamesAdapter(15)
+    if key.startswith("michaelnny_"):
+        return MichaelnnyAdapter(ckpt_paths[key], name=key)
+    if key.startswith("junxiaosong_"):
+        return JunxiaosongAdapter(ckpt_paths[key], name=key)
+    raise ValueError(f"Unknown model key: {key}")
+
+
+def _init_worker(keys: tuple[str, ...], ckpt_strs: dict[str, str]) -> None:
+    torch.set_num_threads(1)
+    paths = {k: Path(v) for k, v in ckpt_strs.items()}
+    for k in keys:
+        _WORKER_MODELS[k] = _load_model(k, paths)
+
+
+def _worker_play(task: tuple) -> dict:
+    mk_a, sa, oa, mk_b, sb, ob, arena, opening, a_color, seed = task
+    return _play_single_h2h(
+        _WORKER_MODELS[mk_a],
+        sa,
+        oa,
+        _WORKER_MODELS[mk_b],
+        sb,
+        ob,
+        arena,
+        opening,
+        a_color,
+        seed,
+        tree_reuse=True,
+    )
+
+
+def run_h2h_suite(
+    specs: Sequence[H2HSpec],
+    cache_dir: Path,
+    workers: int,
+    allow_download: bool,
+) -> list[dict]:
+    """Verify required checkpoints, then run all *specs* across worker processes."""
+    needed = sorted({k for s in specs for k in (s.model_a, s.model_b)})
+    ckpt_strs: dict[str, str] = {}
+    for k in needed:
+        if k in UPSTREAM_CHECKPOINTS:
+            ckpt_strs[k] = str(ensure_checkpoint(k, cache_dir, allow_download))
+
+    ctx = mp.get_context("spawn")
+    results: list[dict] = []
+    for idx, spec in enumerate(specs):
+        openings = make_openings(spec.arena_size, spec.pairs)
+        seed_base = 800000 + idx * 1000
+        tasks = []
+        for oi, op in enumerate(openings):
+            tasks.append(
+                (
+                    spec.model_a,
+                    spec.sims_a,
+                    spec.off_a,
+                    spec.model_b,
+                    spec.sims_b,
+                    spec.off_b,
+                    spec.arena_size,
+                    op,
+                    1,
+                    seed_base + oi * 2,
+                )
+            )
+            tasks.append(
+                (
+                    spec.model_a,
+                    spec.sims_a,
+                    spec.off_a,
+                    spec.model_b,
+                    spec.sims_b,
+                    spec.off_b,
+                    spec.arena_size,
+                    op,
+                    -1,
+                    seed_base + oi * 2 + 1,
+                )
+            )
+        keys = tuple(sorted({spec.model_a, spec.model_b}))
+        t0 = time.perf_counter()
+        if workers <= 1:
+            models = {
+                k: _load_model(k, {m: Path(p) for m, p in ckpt_strs.items()})
+                for k in keys
+            }
+            rows = [
+                _play_single_h2h(
+                    models[t[0]],
+                    t[1],
+                    t[2],
+                    models[t[3]],
+                    t[4],
+                    t[5],
+                    t[6],
+                    t[7],
+                    t[8],
+                    t[9],
+                    True,
+                )
+                for t in tasks
+            ]
+        else:
+            with ProcessPoolExecutor(
+                max_workers=min(workers, len(tasks)),
+                mp_context=ctx,
+                initializer=_init_worker,
+                initargs=(keys, ckpt_strs),
+            ) as ex:
+                rows = list(ex.map(_worker_play, tasks))
+        rec = summarize_match(spec, rows, time.perf_counter() - t0)
+        results.append(rec)
+        print(
+            f"[{rec['wall_sec']:5.1f}s] {rec['label']}: {rec['W']}W-{rec['D']}D-{rec['L']}L "
+            f"(B:{rec['W_black']} W:{rec['W_white']} | pairs {rec['pairs_W_D_L']} p={rec['sign_p']:.4g}) "
+            f"{rec['score_a_pct']:.1f}% ±{rec['se_pct']:.1f}% ΔElo={rec['elo_diff']:+.0f} "
+            f"ms={rec['ms_a']:.0f}/{rec['ms_b']:.0f}",
+            file=sys.stderr,
+            flush=True,
+        )
+    return results
+
+
+def format_report(report: dict, fmt: str = "markdown") -> str:
+    """Format benchmark report as Markdown or JSON."""
+    if fmt == "json":
+        return json.dumps(report, indent=2)
+    lines = [
+        "| Matchup | Arena | Offset A/B | Sims A/B | W-D-L (A) | A (B/W) | Pairs (W-D-L) | Score A | Sign `p` | ΔElo | Border (A/B) | Raw edge A (A/B) | Avg ms/mv |",
+        "|---|---:|---|---:|---|---|---|---:|---:|---:|---|---|---|",
+    ]
+    for r in report["results"]:
+        pw, pd, pl = r["pairs_W_D_L"]
+        lines.append(
+            f"| `{r['label']}` | {r['arena']}×{r['arena']} | {r['off_a']}/{r['off_b']} | "
+            f"{r['sims_a']}/{r['sims_b']} | {r['W']}-{r['D']}-{r['L']} | "
+            f"{r['W_black']}/{r['W_white']} | {pw}-{pd}-{pl} | "
+            f"{r['score_a_pct']:.1f}% ±{r['se_pct']:.1f}% | {r['sign_p']:.4g} | "
+            f"{r['elo_diff']:+.0f} | {r['border_wins_a']}/{r['border_wins_b']} | "
+            f"{r['raw_edge_a_wins_a']}/{r['raw_edge_a_wins_b']} | "
+            f"{r['ms_a']:.0f}/{r['ms_b']:.0f} |"
+        )
+    return "\n".join(lines)
+
+
+def _git_head() -> str:
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"], cwd=_REPO_ROOT, text=True
+        ).strip()
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Run reproducible paired H2H Gomoku benchmarks vs pinned checkpoints."
+    )
+    parser.add_argument("--preset", choices=("quick", "full"), default="full")
+    parser.add_argument("--workers", type=int, default=min(28, os.cpu_count() or 1))
+    parser.add_argument("--cache-dir", type=Path, default=DEFAULT_CACHE_DIR)
+    parser.add_argument("--no-download", action="store_true")
+    parser.add_argument("--format", choices=("markdown", "json"), default="markdown")
+    parser.add_argument("--output", type=Path, default=None)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> dict:
+    args = build_parser().parse_args(argv)
+    torch.set_num_threads(1)
+    specs = H2H_SPECS_QUICK if args.preset == "quick" else H2H_SPECS_FULL
+    results = run_h2h_suite(specs, args.cache_dir, args.workers, not args.no_download)
+    report = {
+        "meta": {
+            "preset": args.preset,
+            "workers": args.workers,
+            "python": platform.python_version(),
+            "torch": torch.__version__,
+            "numpy": np.__version__,
+            "cpu": platform.processor() or platform.machine(),
+            "git_head": _git_head(),
+            "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        },
+        "results": results,
+    }
+    rendered = format_report(report, args.format)
+    if args.output is not None:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(rendered + "\n")
+    print(rendered)
+    return report
+
+
+if __name__ == "__main__":
+    main()
