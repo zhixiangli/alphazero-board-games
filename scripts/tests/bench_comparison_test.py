@@ -282,6 +282,7 @@ def test_stats_helpers():
     assert bc.sign_p(0, 0) == 1.0
     assert bc.sign_p(5, 5) == 1.0
     assert bc.elo_diff(0.5) == 0.0
+    assert not math.copysign(1.0, bc.elo_diff(0.5)) < 0
     assert bc.elo_diff(0.75) > 190.0
 
 

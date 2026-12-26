@@ -219,16 +219,17 @@ def winning_touches_border(
     """Return True if a winning line through *last_move* touches any edge."""
     r, c = divmod(last_move, size)
     for dr, dc in _DIRS:
-        cells = [(r, c)]
+        cnt = 1
+        edge = r in (0, size - 1) or c in (0, size - 1)
         for step in (1, -1):
             nr, nc = r + step * dr, c + step * dc
             while 0 <= nr < size and 0 <= nc < size and board[nr * size + nc] == player:
-                cells.append((nr, nc))
+                cnt += 1
+                if nr in (0, size - 1) or nc in (0, size - 1):
+                    edge = True
                 nr += step * dr
                 nc += step * dc
-        if len(cells) >= 5 and any(
-            rr in (0, size - 1) or cc in (0, size - 1) for rr, cc in cells
-        ):
+        if cnt >= 5 and edge:
             return True
     return False
 
@@ -284,7 +285,7 @@ def sign_p(wins: int, losses: int) -> float:
 def elo_diff(score: float) -> float:
     """Logistic Elo difference implied by win/score rate in [0, 1]."""
     clamped = max(1e-4, min(1.0 - 1e-4, score))
-    return -400.0 * math.log10(1.0 / clamped - 1.0)
+    return -400.0 * math.log10(1.0 / clamped - 1.0) + 0.0
 
 
 class ModelAdapter:
@@ -1071,16 +1072,16 @@ def _init_worker(keys: tuple[str, ...], ckpt_strs: dict[str, str]) -> None:
         _WORKER_MODELS[k] = _load_model(k, paths)
 
 
-def _worker_play(task: tuple) -> dict:
-    mk_a, sa, oa, mk_b, sb, ob, arena, opening, a_color, seed = task
+def _worker_play(task: tuple[H2HSpec, Sequence[int], int, int]) -> dict:
+    spec, opening, a_color, seed = task
     return _play_single_h2h(
-        _WORKER_MODELS[mk_a],
-        sa,
-        oa,
-        _WORKER_MODELS[mk_b],
-        sb,
-        ob,
-        arena,
+        _WORKER_MODELS[spec.model_a],
+        spec.sims_a,
+        spec.off_a,
+        _WORKER_MODELS[spec.model_b],
+        spec.sims_b,
+        spec.off_b,
+        spec.arena_size,
         opening,
         a_color,
         seed,
@@ -1096,69 +1097,26 @@ def run_h2h_suite(
 ) -> list[dict]:
     """Verify required checkpoints, then run all *specs* across worker processes."""
     needed = sorted({k for s in specs for k in (s.model_a, s.model_b)})
-    ckpt_strs: dict[str, str] = {}
-    for k in needed:
-        if k in UPSTREAM_CHECKPOINTS:
-            ckpt_strs[k] = str(ensure_checkpoint(k, cache_dir, allow_download))
-
+    ckpt_strs = {
+        k: str(ensure_checkpoint(k, cache_dir, allow_download))
+        for k in needed
+        if k in UPSTREAM_CHECKPOINTS
+    }
     ctx = mp.get_context("spawn")
     results: list[dict] = []
     for idx, spec in enumerate(specs):
         openings = make_openings(spec.arena_size, spec.pairs)
         seed_base = 800000 + idx * 1000
-        tasks = []
-        for oi, op in enumerate(openings):
-            tasks.append(
-                (
-                    spec.model_a,
-                    spec.sims_a,
-                    spec.off_a,
-                    spec.model_b,
-                    spec.sims_b,
-                    spec.off_b,
-                    spec.arena_size,
-                    op,
-                    1,
-                    seed_base + oi * 2,
-                )
-            )
-            tasks.append(
-                (
-                    spec.model_a,
-                    spec.sims_a,
-                    spec.off_a,
-                    spec.model_b,
-                    spec.sims_b,
-                    spec.off_b,
-                    spec.arena_size,
-                    op,
-                    -1,
-                    seed_base + oi * 2 + 1,
-                )
-            )
+        tasks = [
+            (spec, op, color, seed_base + oi * 2 + ci)
+            for oi, op in enumerate(openings)
+            for ci, color in enumerate((1, -1))
+        ]
         keys = tuple(sorted({spec.model_a, spec.model_b}))
         t0 = time.perf_counter()
         if workers <= 1:
-            models = {
-                k: _load_model(k, {m: Path(p) for m, p in ckpt_strs.items()})
-                for k in keys
-            }
-            rows = [
-                _play_single_h2h(
-                    models[t[0]],
-                    t[1],
-                    t[2],
-                    models[t[3]],
-                    t[4],
-                    t[5],
-                    t[6],
-                    t[7],
-                    t[8],
-                    t[9],
-                    True,
-                )
-                for t in tasks
-            ]
+            _init_worker(keys, ckpt_strs)
+            rows = [_worker_play(t) for t in tasks]
         else:
             with ProcessPoolExecutor(
                 max_workers=min(workers, len(tasks)),
