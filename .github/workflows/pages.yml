@@ -83,7 +83,7 @@ jobs:
 
       - name: Upload ONNX models artifact
         if: ${{ inputs.release_tag == '' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: onnx-models
           path: dist/models
